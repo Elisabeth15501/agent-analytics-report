@@ -168,6 +168,35 @@ def test_low_confidence_excluded_from_top_cost_but_disclosed(report_module):
 
 
 @allure.feature("成本置信度")
+@allure.story("最贵模型结论")
+@allure.title("P1-1 全部付费模型均为低置信度时三格式统一省略赢家 + 数据不足说明")
+def test_all_priced_low_confidence_no_winner_all_formats(report_module):
+    """无合格模型时不得把低置信度模型放回当赢家；MD/HTML/JSON 三格式统一。"""
+    d = _data_with_lc(LC_MAP)
+    # 去掉唯一可信模型 hy3，只留两个低置信度付费模型
+    d["model_stats"] = [m for m in d["model_stats"] if m["model"] != "hy3"]
+
+    md = report_module.generate_markdown_report(d)
+    html = report_module.generate_html_report(d)
+    import json as _json
+    js = _json.loads(report_module.generate_json_report(d))
+
+    # MD：有数据不足说明，且赢家行不指向任何低置信度模型
+    md_top = next(ln for ln in md.splitlines() if "💸 **最贵模型**" in ln)
+    assert "数据不足" in md_top and "不给出最贵结论" in md_top, md_top
+    assert "估算花费 ¥" not in md_top and "占总花费" not in md_top, f"不得出现赢家行: {md_top}"
+
+    # HTML：数据不足说明 + 不出现赢家行里的低置信度 code
+    assert "数据不足，不给出最贵结论" in html
+    assert "<b>最贵模型</b>" in html
+
+    # JSON：top_model_by_cost 为 None（无合格赢家）
+    assert js["insights"]["top_model_by_cost"] is None, "JSON 不得把低置信度模型报为最贵"
+    # 高位告警仍须保留（正是为「低置信度最贵」场景设计）
+    assert "高位告警" in md and "高位告警" in html
+
+
+@allure.feature("成本置信度")
 @allure.story("零回归")
 def test_no_low_confidence_config_renders_no_noise(report_module):
     """未配置 low_confidence 时，报告不得出现任何 ⚠ 低置信度标记（零噪音）。"""

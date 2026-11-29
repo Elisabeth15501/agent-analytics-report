@@ -78,7 +78,7 @@ tags:
    - 兜底：用户没说就按周（最近 7 天）；无法解析时回问用户而非猜。
 2. **确定数据源**
    - 输入：用户在哪个 Agent 里跑。
-   - 行为：`--source` 默认 `workbuddy`；在千问办公内跑必须 `--source qwenwork`；读百度搭子本机 opencode.db 用 `--source dumate`（见硬约束 3）；无专用源时可显式 `--source generic` 或用默认 `auto` 按固定优先级探测 `workbuddy>claude-code>codex>qwenwork>dumate>generic`（全不命中回退 generic）。
+   - 行为：`--source` 默认 `auto`，**由宿主驱动**：识别到当前宿主（WorkBuddy / 千问办公 / 百度搭子 / Claude Code / Codex CLI，按 skill 安装路径优先、env 标记兜底）就用该宿主对应的适配器；宿主标志未命中或宿主识别失败一律回退 `generic`（零金额 tokens-only），**不用固定优先级跨宿主猜测**（杜绝在百度搭子里误采 WorkBuddy）。显式 `--source` 完全绕过探测，可随时指定 `workbuddy` / `qwenwork` / `dumate` / `generic` 等。
    - 兜底：默认源采到 0 条数据时，提示可能选错源并列出可用源。
 3. **采集数据**
    - 命令（默认，输出到终端/stdout，零写盘）：`python scripts/collect_usage_data.py --source <src> --period week`
@@ -99,8 +99,8 @@ tags:
 | `claude-code` | `~/.claude/projects/**/*.jsonl` | 无技能/自动化维度；`CLAUDE_PROJECTS_DIR` 可覆盖 |
 | `codex` | `~/.codex/sessions/.../rollout-*.jsonl` | `CODEX_HOME` 可覆盖 |
 | `qwenwork` | `~/.qwenworkcn/`（转录 + runs 日志 + agents.db + outputs） | **千问办公里跑用它**；token 估算、金额 tokens_only |
-| `dumate` | `qianfan_desk_xdg/<hash>/data/opencode/opencode.db`（OpenCode SQLite） | 仅本地会话数据，零金额 tokens-only，见硬约束 3；`DUMATE_DB_PATH` 可覆盖 |
-| `generic` | 显式根目录（JSONL / SQLite 多 schema profile） | 零金额、tokens-only；auto 全不命中时的兜底源 |
+| `dumate` | `qianfan_desk_xdg/<hash>/data/opencode/opencode.db`（OpenCode SQLite） | 仅本地会话数据，零金额 tokens-only，见硬约束 3；`DUMATE_DB_PATH` 可覆盖；百度搭子内 auto 自动识别 |
+| `generic` | 显式根目录（JSONL / SQLite 多 schema profile） | 零金额、tokens-only；auto 宿主识别失败或宿主标志未命中时的兜底源 |
 
 ### 计价模式（`--cost-mode`）
 - `auto`（默认）：一个单价都没命中时自动切 `tokens_only`。
