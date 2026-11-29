@@ -467,41 +467,47 @@ def _build_model_block(
                 for m in priced
                 if not m.get("is_router") and not _lc_reason(m["model"], low_conf_map)
             ]
-            if not concrete and priced:
-                concrete = [m for m in priced if not m.get("is_router")]
-            top_cost = max(concrete or priced, key=lambda x: x.get("effective_cost", 0))
-            share = (
-                top_cost.get("effective_cost", 0) / total_billable * 100
-                if total_billable
-                else 0
-            )
-            # 仅当本期真的存在低置信度模型时才在标题里提它，避免无配置时的无谓噪音
-            _lc_suffix = (
-                "与 ⚠ 低置信度模型"
-                if any(_lc_reason(m["model"], low_conf_map) for m in priced)
-                else ""
-            )
-            out.append(
-                f"> 💸 **最贵模型**（按花费，不含路由别名{_lc_suffix}）：`{top_cost['model']}` —— 估算花费 ¥{top_cost.get('effective_cost', 0):.2f}，"
-                f"占总花费 {share:.1f}%。"
-            )
-            # 被剔除的低置信度模型不得悄悄消失：逐条列出金额，避免用一个误导替换另一个
-            _skipped = sorted(
-                (
-                    m
-                    for m in priced
-                    if _lc_reason(m["model"], low_conf_map) and m is not top_cost
-                ),
-                key=lambda x: x.get("effective_cost", 0),
-                reverse=True,
-            )
-            if _skipped:
-                _sk = "、".join(
-                    f"`{m['model']}` ¥{m.get('effective_cost', 0):.2f}"
-                    for m in _skipped
+            # P1-1：无合格模型时不再把低置信度模型放回当赢家——省略赢家 + 数据不足说明
+            top_cost = max(concrete, key=lambda x: x.get("effective_cost", 0)) if concrete else None
+            if top_cost is not None:
+                share = (
+                    top_cost.get("effective_cost", 0) / total_billable * 100
+                    if total_billable
+                    else 0
+                )
+                # 仅当本期真的存在低置信度模型时才在标题里提它，避免无配置时的无谓噪音
+                _lc_suffix = (
+                    "与 ⚠ 低置信度模型"
+                    if any(_lc_reason(m["model"], low_conf_map) for m in priced)
+                    else ""
                 )
                 out.append(
-                    f"> ⚠ 未计入本结论的低置信度模型：{_sk} —— 估算偏差已知较大，不代表真实支出（见报告顶部「成本口径」）。"
+                    f"> 💸 **最贵模型**（按花费，不含路由别名{_lc_suffix}）：`{top_cost['model']}` —— 估算花费 ¥{top_cost.get('effective_cost', 0):.2f}，"
+                    f"占总花费 {share:.1f}%。"
+                )
+                # 被剔除的低置信度模型不得悄悄消失：逐条列出金额，避免用一个误导替换另一个
+                _skipped = sorted(
+                    (
+                        m
+                        for m in priced
+                        if _lc_reason(m["model"], low_conf_map) and m is not top_cost
+                    ),
+                    key=lambda x: x.get("effective_cost", 0),
+                    reverse=True,
+                )
+                if _skipped:
+                    _sk = "、".join(
+                        f"`{m['model']}` ¥{m.get('effective_cost', 0):.2f}"
+                        for m in _skipped
+                    )
+                    out.append(
+                        f"> ⚠ 未计入本结论的低置信度模型：{_sk} —— 估算偏差已知较大，不代表真实支出（见报告顶部「成本口径」）。"
+                    )
+            else:
+                _all_lc = "、".join(f"`{m['model']}`" for m in priced)
+                out.append(
+                    f"> 💸 **最贵模型**：本期付费模型（{_all_lc}）全部为低置信度估算，"
+                    "**数据不足，不给出最贵结论**，请勿据此做预算或对账（见报告顶部「成本口径」与下方高位告警）。"
                 )
             # 高位告警：低置信度模型恰好是本期最贵（或 Top-3）时，单独醒目提示，
             # 避免用户照「最贵」去切换模型反而多花钱（这正是用户担心的「低置信度最贵」场景）。
@@ -547,54 +553,61 @@ def _build_model_block(
                     if not m.get("is_router")
                     and not _lc_reason(m["model"], low_conf_map)
                 ]
-                if not concrete and priced:
-                    concrete = [m for m in priced if not m.get("is_router")]
-                top_cost = max(
-                    concrete or priced, key=lambda x: x.get("effective_cost", 0)
-                )
-                share = (
-                    top_cost.get("effective_cost", 0) / total_billable * 100
-                    if total_billable
-                    else 0
-                )
-                _lc_note = (
-                    ' ⚠<span class="lc-note">（低置信度估算，仅供参考）</span>'
-                    if _lc_reason(top_cost["model"], low_conf_map)
-                    else ""
-                )
-                _lc_suffix = (
-                    "与 ⚠ 低置信度模型"
-                    if any(_lc_reason(m["model"], low_conf_map) for m in priced)
-                    else ""
-                )
-                out.append(
-                    f"        <p>🏆 <strong>最常使用模型</strong>：<code>{_esc(top_calls['model'])}</code>"
-                    f"（调用 {top_calls['calls']} 次）；"
-                    f"💸 <strong>最贵模型</strong>（按花费，不含路由别名{_lc_suffix}）："
-                    f"<code>{_esc(top_cost['model'])}</code>"
-                    f"（估算 ¥{top_cost.get('effective_cost', 0):.2f}，占 {share:.1f}%）。</p>"
-                )
-                _skipped = sorted(
-                    (
-                        m
-                        for m in priced
-                        if _lc_reason(m["model"], low_conf_map) and m is not top_cost
-                    ),
-                    key=lambda x: x.get("effective_cost", 0),
-                    reverse=True,
-                )
-                if _skipped:
-                    _sk = "、".join(
-                        f"<code>{_esc(m['model'])}</code> ¥{m.get('effective_cost', 0):.2f}"
-                        for m in _skipped
+                # P1-1：无合格模型时不再把低置信度模型放回当赢家——省略赢家 + 数据不足说明
+                top_cost = max(concrete, key=lambda x: x.get("effective_cost", 0)) if concrete else None
+                if top_cost is not None:
+                    share = (
+                        top_cost.get("effective_cost", 0) / total_billable * 100
+                        if total_billable
+                        else 0
+                    )
+                    _lc_note = (
+                        ' ⚠<span class="lc-note">（低置信度估算，仅供参考）</span>'
+                        if _lc_reason(top_cost["model"], low_conf_map)
+                        else ""
+                    )
+                    _lc_suffix = (
+                        "与 ⚠ 低置信度模型"
+                        if any(_lc_reason(m["model"], low_conf_map) for m in priced)
+                        else ""
                     )
                     out.append(
-                        f'        <p class="disclaimer">⚠ 未计入本结论的低置信度模型：{_sk}'
-                        " —— 估算偏差已知较大，不代表真实支出（见报告顶部「成本口径」）。</p>"
+                        f"        <p>🏆 <strong>最常使用模型</strong>：<code>{_esc(top_calls['model'])}</code>"
+                        f"（调用 {top_calls['calls']} 次）；"
+                        f"💸 <strong>最贵模型</strong>（按花费，不含路由别名{_lc_suffix}）："
+                        f"<code>{_esc(top_cost['model'])}</code>"
+                        f"（估算 ¥{top_cost.get('effective_cost', 0):.2f}，占 {share:.1f}%）。</p>"
+                    )
+                    _skipped = sorted(
+                        (
+                            m
+                            for m in priced
+                            if _lc_reason(m["model"], low_conf_map) and m is not top_cost
+                        ),
+                        key=lambda x: x.get("effective_cost", 0),
+                        reverse=True,
+                    )
+                    if _skipped:
+                        _sk = "、".join(
+                            f"<code>{_esc(m['model'])}</code> ¥{m.get('effective_cost', 0):.2f}"
+                            for m in _skipped
+                        )
+                        out.append(
+                            f'        <p class="disclaimer">⚠ 未计入本结论的低置信度模型：{_sk}'
+                            " —— 估算偏差已知较大，不代表真实支出（见报告顶部「成本口径」）。</p>"
+                        )
+                else:
+                    _all_lc = "、".join(
+                        f"<code>{_esc(m['model'])}</code>" for m in priced
+                    )
+                    out.append(
+                        '        <p class="disclaimer">💸 <b>最贵模型</b>：本期付费模型'
+                        f"（{_all_lc}）全部为低置信度估算，<b>数据不足，不给出最贵结论</b>，"
+                        "请勿据此做预算或对账（见报告顶部「成本口径」与下方高位告警）。</p>"
                     )
                 # 高位告警（HTML）：低置信度模型为本期最贵（或 Top-3）时醒目提示。
                 # 注意：必须放在 if _skipped 之外——低置信度模型恰为 #1 最贵时 _skipped 为空，
-                # 而这正是最需要告警的场景。
+                # 而这正是最需要告警的场景（P1-1 后无赢家时同样需要）。
                 _alert_h = _lc_top_alert(
                     {
                         "model_stats": model_stats,
@@ -4570,11 +4583,16 @@ def generate_json_report(data):
     )
     configured = [m for m in model_stats if m.get("configured")]
     priced_models = [m for m in configured if m.get("effective_cost", 0) > 0]
-    concrete_priced = [m for m in priced_models if not m.get("is_router")]
-    _cost_src = concrete_priced or priced_models
+    # P1-1：JSON 与 MD/HTML 同口径——最贵模型排除低置信度，无合格模型时为 None
+    _lc_map_j = meta.get("low_confidence") or {}
+    concrete_priced = [
+        m
+        for m in priced_models
+        if not m.get("is_router") and not _lc_reason(m["model"], _lc_map_j)
+    ]
     top_model_by_cost = (
-        max(_cost_src, key=lambda x: x.get("effective_cost", 0))["model"]
-        if _cost_src
+        max(concrete_priced, key=lambda x: x.get("effective_cost", 0))["model"]
+        if concrete_priced
         else None
     )
 

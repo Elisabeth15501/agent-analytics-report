@@ -19,8 +19,9 @@
 | 通用入口 | `generic` | ✅（零金额、tokens-only，auto 兜底） | 显式根目录（JSONL / SQLite 多 schema profile），`GENERIC_HOME` 等环境变量指定 |
 | Trae 等 | — | ⬜ 未实现 | — |
 
-**自动探测**（`--source auto`）：固定优先级 `workbuddy > claude-code > codex > qwenwork > dumate > generic`，
-各源只判标志存在性、不打开库不读内容；全不命中才回退 `generic`（零金额、tokens-only）。
+**自动探测**（`--source auto`，宿主驱动）：识别当前宿主（skill 安装路径为主信号、env 标记为辅信号），
+命中宿主对应适配器就用它；宿主标志未命中或宿主识别失败一律回退 `generic`（零金额、tokens-only），
+不用固定优先级跨宿主猜测（杜绝在百度搭子里误采 WorkBuddy 数据）。各源只判标志存在性、不打开库不读内容。
 显式 `--source` 完全绕过探测。
 
 **对账源**（叠加在 WorkBuddy 之上，把成本从估算升级为真值）：
