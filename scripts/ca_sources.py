@@ -17,6 +17,9 @@ from collections import defaultdict
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
+_SKILL_ROOT = os.path.dirname(_HERE)
+if _SKILL_ROOT not in sys.path:
+    sys.path.insert(0, _SKILL_ROOT)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,
@@ -101,6 +104,10 @@ from ca_core import (  # 共享常量与纯函数
     ts_to_date,
     ts_to_dt,
     _router_avg_unit_price,
+)
+from adapters.workbuddy import (  # P1-3：WorkBuddy 平台规则策略（带通道门控）
+    is_workbuddy_timed_free,
+    workbuddy_glm52_multiplier,
 )
 
 __all__ = ['_extract_text_from_parts', '_find_session_jsonl', '_recover_model_info_from_spans', '_transform_cwd', 'collect_db_data', 'collect_session_outputs', 'collect_skill_usage', 'collect_traces', 'get_session_artifact_fingerprint', 'get_session_content']
@@ -307,10 +314,12 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             ip, op = 0.0, 0.0
         elif use_router_avg:
             ip, op = router_avg_ip, router_avg_op
-        elif is_timed_free(pricing_model, p.get("date")):
+        elif is_workbuddy_timed_free(pricing_model, p.get("date"), channel):
+            # P1-3：限时免费仅 WorkBuddy 官方通道适用；custom-local / 外部源走标准价
             ip, op = 0.0, 0.0
         else:
-            ip, op = price_of(pricing_model, **_when)
+            # P1-3：显式传 channel，让 price_of 的限免门控按通道判定（外部通道不套平台活动）
+            ip, op = price_of(pricing_model, channel=channel, **_when)
 
         if ip is not None and op is not None:
             input_cost = (input_tokens / PER_MILLION) * ip
@@ -318,8 +327,8 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             cost = input_cost + output_cost
             eff_in = max(input_tokens - cached_tokens * (1 - CACHE_DISCOUNT), 0)
             eff_cost = (eff_in / PER_MILLION) * ip + (output_tokens / PER_MILLION) * op
-            # GLM-5.2 夜猫子计划：按模型名定率（glm-5.2=0.79x / glm-5.2-x=0.5x）
-            _mult = glm52_discount_multiplier(pricing_model)
+            # P1-3：GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道适用（外部通道复用标准价）
+            _mult = workbuddy_glm52_multiplier(pricing_model, channel)
             cost *= _mult
             eff_cost *= _mult
         else:
@@ -343,8 +352,8 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             "output_cost": round(output_cost, 4),
             "effective_tokens": eff_tokens,
             "effective_cost": round(eff_cost, 4),
-            # 时段规则（夜间免费等）同样算「本次调用免费」
-            "is_free": is_timed_free(pricing_model, p.get("date"))
+            # P1-3：限时免费标记仅官方通道；时段规则是全通道标准计费，保持原样
+            "is_free": is_workbuddy_timed_free(pricing_model, p.get("date"), channel)
                        or is_scheduled_free(pricing_model, **_when),
             # 未知模型 / 档位名标记：报告据此调整文案与计价口径说明
             "is_unknown_model": is_unknown_model,
