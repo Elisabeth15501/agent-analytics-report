@@ -17,6 +17,9 @@ from collections import defaultdict
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
+_SKILL_ROOT = os.path.dirname(_HERE)
+if _SKILL_ROOT not in sys.path:
+    sys.path.insert(0, _SKILL_ROOT)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,
@@ -103,6 +106,11 @@ from ca_core import (  # 共享常量与纯函数
     ts_to_dt,
     _router_avg_unit_price,
 )
+from adapters.workbuddy import (  # P1-3：WorkBuddy 平台规则策略（带通道门控）
+    WORKBUDDY_RULE_CHANNELS,
+    is_workbuddy_timed_free,
+    workbuddy_glm52_multiplier,
+)
 
 __all__ = ['_detect_daily_anomalies', '_detect_session_anomalies', '_fmt_anom_val', '_normalize_model_key', '_percentile', 'aggregate_by_exec_model', 'aggregate_by_model', 'aggregate_by_session', 'aggregate_by_tier', 'aggregate_traces_by', 'build_savings_insights', 'build_savings_insights_from_official', 'detect_cost_anomalies']
 
@@ -156,7 +164,8 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
         if m == "default":
             continue
         # GLM-5.2 变体不再合并：glm-5.2-x / glm-5.2x 与 glm-5.2 各自独立成行
-        ip, op = price_of(m)
+        # P1-3：传 trace 通道，价格走该通道适用的价表（外部通道不继承平台活动）
+        ip, op = price_of(m, channel=t.get("channel"))
         configured = (ip is not None and op is not None)
         ch = parse_channel(m)[0]
         a = agg.setdefault(m, {
@@ -183,7 +192,8 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
         # 避免账单口径下限免模型的 ¥0 被渲染器误判为「未配置单价」。
         # ⚠️ 用计费键 bm 而非显示键 m：合并行里只有真正落在限免期内的调用才算，
         # 否则含收费调用的合并行会被整体误标为「限时免费」。
-        if is_timed_free(bm, t.get("date")):
+        # P1-3：限免计数仅 WorkBuddy 官方通道适用（custom-local / 外部源不继承平台限免）
+        if is_workbuddy_timed_free(bm, t.get("date"), t.get("channel")):
             a["timed_free_calls"] = a.get("timed_free_calls", 0) + 1
         if sum_trace_cost:
             # 账单口径：直接累加 trace 已算成本（含 auto router_avg / 限免 ¥0），必然与头条一致
@@ -196,12 +206,13 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
             # ⚠️ 用计费键 bm：合并行内各 trace 按「自己实际执行的模型」计价，
             # 否则 hy4-preview-x 的用量会被 hy4-preview 的限免价算成 ¥0，花费凭空消失。
             # 传入调用时刻（日期 + 小时 + 星期）→ 夜间免费 / 峰谷双档 / 限期促销生效。
-            tip, top = price_of(bm, **call_time_of(t.get("started_at"), t.get("date")))
+            tip, top = price_of(bm, channel=t.get("channel"),
+                               **call_time_of(t.get("started_at"), t.get("date")))
             if tip is not None and top is not None:
                 inp = t.get("input_tokens", 0)
                 out = t.get("output_tokens", 0)
-                # GLM-5.2 夜猫子计划：按模型名定率（与 §3.1 同源）
-                _mult = glm52_discount_multiplier(bm)
+                # P1-3：GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道（与 §3.1 同源）
+                _mult = workbuddy_glm52_multiplier(bm, t.get("channel"))
                 a["input_cost"] += (inp / PER_MILLION) * tip * _mult
                 a["output_cost"] += (out / PER_MILLION) * top * _mult
                 a["total_cost"] += ((inp / PER_MILLION) * tip + (out / PER_MILLION) * top) * _mult
@@ -215,7 +226,10 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
     if not sum_trace_cost:
         # 限时免费：仅入口视图需要（按入口免费判定）；账单口径已按 trace 实际成本汇总，无需再标
         for r in rows:
-            if r["calls"] > 0 and r["free_calls"] == r["calls"] and normalize_model(r["model"]) in TIMED_FREE:
+            # P1-3：限时免费标记仅 WorkBuddy 官方通道（custom-local 行按标准价，不标限免）
+            if (r["calls"] > 0 and r["free_calls"] == r["calls"]
+                    and r["channel"] in WORKBUDDY_RULE_CHANNELS
+                    and normalize_model(r["model"]) in TIMED_FREE):
                 r["unit_price_input"] = 0.0
                 r["unit_price_output"] = 0.0
                 r["configured"] = True

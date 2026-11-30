@@ -23,7 +23,12 @@ if _HERE not in sys.path:
     sys.path.insert(0, _HERE)
 
 
-__all__ = ['ALL_CUSTOM_MODELS', 'ALL_LOCAL_MODELS', 'ALL_ROUTER_MODELS', 'CACHE_DISCOUNT', 'CUSTOM_LOCAL_PRICING', 'DB_PATH', 'DEFAULT_BLENDED_PER_MILLION', 'DEFAULT_MODEL', 'DELISTED_MODELS', 'DISCOVERED_EXTERNAL', 'DISCOVERED_LOCAL', 'DISCOVERED_ROUTER', 'DISPLAY_MERGE', 'QWENWORK_ENTRY_TIERS', 'ENTRY_MODEL_MAP', 'CREDITS_INDEX', 'is_entry_tier', 'resolve_entry_model', 'GLM52_FAMILY', 'GLM52_RATE', 'HOME', 'LOW_CONFIDENCE', 'LOW_CONFIDENCE_BIAS', 'MEDIA_EXTS', 'MODEL_PRICING', 'MODE_RATES_META', 'ORPHAN_KEY', 'ORPHAN_LABEL', 'PERIOD_DAYS', 'PERIOD_LABELS', 'PERIOD_NEXT', 'PERIOD_SHORT', 'PER_MILLION', 'PROJECTS_DIR', 'ROUTER_ALIASES', 'ROUTER_HOSTS', 'ROUTER_VENDORS', 'SCHEDULED_PRICING', 'SESSIONS_DIR', 'SILICONFLOW_VENDOR_PREFIXES', 'SYSTEM_REMINDER_RE', 'TASK_RULES_PATH', 'TASK_TYPE_RULES', 'TIER_ALIASES', 'TIER_CANON', 'TIER_LABELS', 'TIMED_FREE', 'TRACES_DIR', 'TZ', 'UNNAMED_LABEL', 'USAGE_LOG_PATH', 'USER_CUSTOM_MODELS', 'WB_DIR', 'WORKBUDDY_SESSIONS', '_CHEAPER_ALT', '_PRICING', '_PRICING_LOCAL_LOADED', '_build_sid_to_title', '_load_acc_product_config', '_load_pricing_config', '_to_num', 'call_time_of', 'canonical_tier', 'compute_cost', 'discover_custom_models', 'effective_tokens_of', 'glm52_discount_multiplier', 'is_router_like', 'is_scheduled_free', 'is_timed_free', 'iso_to_date', 'iso_to_dt', 'load_task_rules', 'low_confidence_reason', 'low_confidence_bias', 'merge_display_key', 'normalize_model', 'parse_channel', 'parse_date_range', 'price_of', 'resolve_date_range', 'resolve_model', 'score_task_types', 'trace_cost', 'ts_to_date', 'ts_to_dt', '_router_avg_unit_price']
+__all__ = ['ALL_CUSTOM_MODELS', 'ALL_LOCAL_MODELS', 'ALL_ROUTER_MODELS', 'CACHE_DISCOUNT', 'CUSTOM_LOCAL_PRICING', 'DB_PATH', 'DEFAULT_BLENDED_PER_MILLION', 'DEFAULT_MODEL', 'DELISTED_MODELS', 'DISCOVERED_EXTERNAL', 'DISCOVERED_LOCAL', 'DISCOVERED_ROUTER', 'DISPLAY_MERGE', 'QWENWORK_ENTRY_TIERS', 'ENTRY_MODEL_MAP', 'CREDITS_INDEX', 'is_entry_tier', 'resolve_entry_model', 'GLM52_FAMILY', 'GLM52_RATE', 'HOME', 'LOW_CONFIDENCE', 'LOW_CONFIDENCE_BIAS', 'MEDIA_EXTS', 'MODEL_PRICING', 'MODE_RATES_META', 'ORPHAN_KEY', 'ORPHAN_LABEL', 'PERIOD_DAYS', 'PERIOD_LABELS', 'PERIOD_NEXT', 'PERIOD_SHORT', 'PER_MILLION', 'PROJECTS_DIR', 'ROUTER_ALIASES', 'ROUTER_HOSTS', 'ROUTER_VENDORS', 'SCHEDULED_PRICING', 'SESSIONS_DIR', 'SILICONFLOW_VENDOR_PREFIXES', 'SYSTEM_REMINDER_RE', 'TASK_RULES_PATH', 'TASK_TYPE_RULES', 'TIER_ALIASES', 'TIER_CANON', 'TIER_LABELS', 'TIMED_FREE', 'TRACES_DIR', 'TZ', 'UNNAMED_LABEL', 'USAGE_LOG_PATH', 'USER_CUSTOM_MODELS', 'WB_DIR', 'WORKBUDDY_RULE_CHANNELS', 'WORKBUDDY_SESSIONS', 'DELISTED_PRICING', '_CHEAPER_ALT', '_PRICING', '_PRICING_LOCAL_LOADED', '_build_sid_to_title', '_load_acc_product_config', '_load_pricing_config', '_to_num', 'call_time_of', 'canonical_tier', 'compute_cost', 'discover_custom_models', 'effective_tokens_of', 'glm52_discount_multiplier', 'is_router_like', 'is_scheduled_free', 'is_timed_free', 'iso_to_date', 'iso_to_dt', 'load_task_rules', 'low_confidence_reason', 'low_confidence_bias', 'merge_display_key', 'normalize_model', 'parse_channel', 'parse_date_range', 'price_of', 'resolve_date_range', 'resolve_model', 'score_task_types', 'trace_cost', 'ts_to_date', 'ts_to_dt', '_router_avg_unit_price']
+# WorkBuddy 平台计费规则（限免 / 下架 / 时段 / GLM52 折扣）仅对这些官方通道生效。
+# custom-local / openrouter-free / claude-code / codex / qwenwork 等外部通道一律只走
+# skill 模型列表（pricing.json models 段）里按 API 文档定义的标准价（P1-3）。
+WORKBUDDY_RULE_CHANNELS = frozenset({"gateway", "tier", "router"})
+
 TIMED_FREE = {
     # 兜底种子值；运行时 _load_pricing_config() 会从 pricing.json 合并覆盖，
     # 以 pricing.json 的 timed_free 段为准（权威源）。
@@ -338,6 +343,7 @@ def _load_pricing_config():
         "custom_local": dict(CUSTOM_LOCAL_PRICING),
         "default_model": DEFAULT_MODEL,
         "delisted_models": set(),
+        "delisted_pricing": {},  # 下架模型的历史标准价：独立于 MODEL_PRICING，供所有通道复用
         "user_custom_models": set(),
         "display_merge": {},
         "mode_rates": {},
@@ -376,8 +382,9 @@ def _load_pricing_config():
                      if not str(k).startswith("_")}
                 )
             if isinstance(data.get("delisted"), dict):
-                # 已下架的官方模型：仍并入 models 以便历史调用计价，并记录到下架集合供报告标注
-                cfg["models"].update(data["delisted"])
+                # P1-3：下架模型的历史价单独存放，不再并入 models（skill 模型列表只放标准价）。
+                # 该价本身仍是 API 文档标准价，price_of 全通道可查；「下架」标记仅官方通道生效。
+                cfg["delisted_pricing"].update(data["delisted"])
                 cfg["delisted_models"].update(normalize_model(k) for k in data["delisted"])
             if isinstance(data.get("user_custom_models"), (list, tuple, set)):
                 # 用户声明覆盖：这些模型名虽可能经 gateway 调用，但实为外部 API 自定义接入
@@ -418,7 +425,7 @@ def _load_pricing_config():
             if isinstance(local.get("models"), dict):
                 cfg["models"].update(local["models"])
             if isinstance(local.get("delisted"), dict):
-                cfg["models"].update(local["delisted"])
+                cfg["delisted_pricing"].update(local["delisted"])
                 cfg["delisted_models"].update(normalize_model(k) for k in local["delisted"])
             if isinstance(local.get("custom_local"), dict):
                 cfg["custom_local"].update(local["custom_local"])
@@ -517,6 +524,9 @@ CUSTOM_LOCAL_PRICING = _PRICING["custom_local"]
 DEFAULT_MODEL = _PRICING["default_model"]
 
 DELISTED_MODELS = _PRICING.get("delisted_models", set())
+
+# P1-3：已下架模型的历史标准价（与 MODEL_PRICING 物理分离，但同属 API 文档标准价）
+DELISTED_PRICING = _PRICING.get("delisted_pricing", {})
 
 DISPLAY_MERGE = _PRICING.get("display_merge", {})
 
@@ -926,6 +936,10 @@ def price_of(model_name, channel=None, as_of_date=None, as_of_hour=None, as_of_d
     model_name = resolve_model(model_name)
     if channel is None:
         channel, model_name = parse_channel(model_name)
+    else:
+        # P1-3：显式传 channel 时 model_name 仍可能带通道前缀（如 custom-local:xxx /
+        # claude-code:xxx），统一去掉前缀再查标准价表，避免查不到而误判未配置。
+        model_name = parse_channel(model_name)[1]
     if channel == "openrouter-free":
         return (0.0, 0.0)
     # 本地模型（Ollama / localhost:11434）零 API 成本：强制归零，杜绝借用同名官方价
@@ -935,8 +949,9 @@ def price_of(model_name, channel=None, as_of_date=None, as_of_hour=None, as_of_d
         return (0.0, 0.0)
     if channel == "router":
         return (None, None)
-    # 限时免费：在截止日（含）之前的调用免费（与通道无关，gateway / custom-local 均适用）
-    if as_of_date and is_timed_free(model_name, as_of_date):
+    # P1-3：限时免费仅 WorkBuddy 官方通道适用（custom-local / 外部源复用标准价，不继承平台活动）
+    if (channel in WORKBUDDY_RULE_CHANNELS and as_of_date
+            and is_timed_free(model_name, as_of_date)):
         return (0.0, 0.0)
     # —— 取静态基础单价 ——
     entry = None
@@ -948,11 +963,16 @@ def price_of(model_name, channel=None, as_of_date=None, as_of_hour=None, as_of_d
         # （通道前缀已在 parse_channel 去掉；OpenAI 模型单价见 pricing.json 的 codex 估算段）。
         entry = MODEL_PRICING.get(normalize_model(model_name))
     if entry is None:
+        # P1-3：下架模型的价从独立标准价表取（全通道可复用，避免自定义端点查不到历史价）
+        entry = DELISTED_PRICING.get(normalize_model(model_name))
+    if entry is None:
         return (None, None)
     ip, op = entry.get("input"), entry.get("output")
     if ip is None or op is None:
         return (ip, op)
     # —— 时段定价：夜间免费 / 峰谷双档 / 限期促销 ——
+    # P1-3：此处不按通道门控——deepseek 峰谷双档等是官方 API 文档定义的标准计费，
+    # 外部通道复用同名模型配置时同样适用；仅「限时免费 / 下架 / GLM52 折扣」属平台活动。
     ip, op, _matched = resolve_scheduled_price(
         ip, op, model_name, as_of_date, as_of_hour, as_of_dow, model_entry=entry)
     return (ip, op)
