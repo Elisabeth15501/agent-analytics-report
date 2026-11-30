@@ -60,6 +60,8 @@ class Totals:
     total_output_cost: float
     total_effective_cost: float
     active_days: list         # sorted
+    # P1-2：仅 claude-code 源产出（官方倍率口径）；默认值保证旧调用方零改动
+    total_billing_equivalent_cost: float = 0.0
 
 
 @dataclass

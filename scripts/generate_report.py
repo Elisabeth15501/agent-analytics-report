@@ -1598,6 +1598,10 @@ def generate_markdown_report(data):
         lines.append(
             f"| 实际成本（计费等效） | ¥{summary.get('total_effective_cost', 0):.2f}（原始口径 ¥{summary.get('total_cost', 0):.2f}）|"
         )
+        if "total_billing_equivalent_cost" in summary:
+            lines.append(
+                f"| Claude 官方倍率等效成本（5m 假设） | ¥{summary['total_billing_equivalent_cost']:.2f} |"
+            )
     if _is_l1(data):
         lines.append(
             f"| 官方账单（L1 真值） | {summary.get('official_requests', 0)} 次请求 / "
@@ -1607,6 +1611,7 @@ def generate_markdown_report(data):
     # 档位名双口径注脚：概览金额按档位口径汇总，须显式给出hy3 刊例价对照，
     # 否则读者会把「倍率锚定估算价」当成真实账单单价。
     lines += _tier_pricing_note_lines("md", data)
+    lines += _claude_billing_note_lines("md", data)
     # 请求数反推：generation 聚类得到的「估算请求数」，与官方「请求数」口径不同，仅对照
     _est_req = summary.get("estimated_request_count")
     # 有真实提问轮数可数时不再摆估算值（两条并存会让人问「该信哪个」）；
@@ -1678,6 +1683,10 @@ def generate_markdown_report(data):
         lines.append(
             f"| 原始总成本（含缓存全价） | ¥{summary.get('total_cost', 0):.2f} |"
         )
+        if "total_billing_equivalent_cost" in summary:
+            lines.append(
+                f"| Claude 官方倍率等效成本（5m 假设） | ¥{summary['total_billing_equivalent_cost']:.2f} |"
+            )
         lines.append(f"| 输入成本 | ¥{summary.get('total_input_cost', 0):.2f} |")
         lines.append(f"| 输出成本 | ¥{summary.get('total_output_cost', 0):.2f} |")
         lines.append("")
@@ -3028,6 +3037,32 @@ def _tier_pricing_note_lines(fmt, data):
     return [f"> 🏷️ **档位名计价口径**：{body}", ""]
 
 
+def _claude_billing_note_lines(fmt, data):
+    """P1-2 Claude 双口径注脚；仅 claude-code 源（summary 带新字段）输出。
+
+    total_cost 保持 list-price 未折扣估算，不冒充账单；billing_equivalent_cost
+    按官方倍率估算且 TTL 假设必须显式说明，否则读者会把 5m 假设当成精确账单。
+    """
+    summary = (data or {}).get("summary") or {}
+    if "total_billing_equivalent_cost" not in summary:
+        return []
+    body = (
+        "本期 Claude Code 金额均为本地 list-price 估算，不是官方账单："
+        "「实际成本（计费等效）」按未折扣输入价计（cache_read 按原价、cache_creation 未计价）；"
+        "「Claude 官方倍率等效成本」按官方倍率计（cache_read 0.1×、cache_creation 1.25×）。"
+        "本地 JSONL 无 5m/1h TTL 细分，统一按 5m 假设；若实际为 1h 写入（2×）该口径会低估。"
+        "订阅用户的会话成本不用于账单对账，权威账单以官方管理后台为准。"
+    )
+    if fmt == "html":
+        return [
+            '        <div class="disclaimer-box">',
+            "            <p>🧾 <b>Claude 计费口径</b></p>",
+            f"            <p>{_esc(body)}</p>",
+            "        </div>",
+        ]
+    return [f"> 🧾 **Claude 计费口径**：{body}", ""]
+
+
 def _user_turn_count(data):
     """真实用户提问轮数（仅统计本期有调用的会话）；拿不到返回 None 走回退。
 
@@ -4151,11 +4186,19 @@ def generate_html_report(data):
         token_rows.append(
             ("原始总成本（含缓存全价）", f"¥{summary.get('total_cost', 0):.2f}")
         )
+        if "total_billing_equivalent_cost" in summary:
+            token_rows.append(
+                (
+                    "Claude 官方倍率等效成本（5m 假设）",
+                    f"¥{summary['total_billing_equivalent_cost']:.2f}",
+                )
+            )
     for name, val in token_rows:
         lines.append(f"            <tr><td>{name}</td><td>{val}</td></tr>")
     lines.append("        </table>")
     # 档位名双口径注脚：与 MD 版 §一 同源（共用 _tier_pricing_note_lines）
     lines += _tier_pricing_note_lines("html", data)
+    lines += _claude_billing_note_lines("html", data)
     lines.append("    </div>")
 
     # 每日趋势（横向条形图，与报告内其他横条图表一致）
@@ -4612,6 +4655,10 @@ def generate_json_report(data):
             "mode_config_cache_loaded": meta.get("mode_config_cache_loaded"),
             "mode_config_cache_path": meta.get("mode_config_cache_path"),
             "mode_config_cache_mtime": meta.get("mode_config_cache_mtime"),
+            **(
+                {"billing_equivalent_basis": meta["billing_equivalent_basis"]}
+                if "billing_equivalent_basis" in meta else {}
+            ),
         },
         "summary": {
             "overview": {
@@ -4638,6 +4685,13 @@ def generate_json_report(data):
                 "cache_rate": round(cache_rate, 1),
                 "total_cost": summary.get("total_cost", 0),
                 "total_effective_cost": summary.get("total_effective_cost", 0),
+                **(
+                    {
+                        "total_billing_equivalent_cost":
+                            summary["total_billing_equivalent_cost"]
+                    }
+                    if "total_billing_equivalent_cost" in summary else {}
+                ),
             },
             "task_types": task_dist,
             "daily_tokens": daily_tokens,

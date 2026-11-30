@@ -29,9 +29,10 @@ Claude Code JSONL 行格式（每行一个事件，append-only）：
 关键约定：
   - 仅 assistant 消息带 usage（API 调用发生时才消耗 token）；user / system 行无 token 计数。
   - cwd 字段是权威项目路径；目录名（encoded-path）只是其无损编码，不作唯一来源。
-  - 成本口径与 collect_traces 完全一致：成本 = 输入×单价 + 输出×单价；计费等效 token
-    按 CACHE_DISCOUNT 折扣计入（见 effective_tokens_of）。Claude 缓存（cache_read /
-    cache_creation）按折扣计入「计费等效」，但成本不直接打折（与 WorkBuddy 现有口径一致）。
+  - 成本口径与 collect_traces 完全一致：total_cost = 输入×单价 + 输出×单价（list-price
+    未折扣估算，历史数值不动）；effective_cost 按 CACHE_DISCOUNT 折算 cache_read。
+  - P1-2 双口径并存：billing_equivalent_cost 另按 Claude 官方倍率估算（cache_read
+    0.1×、cache_creation 1.25× 按 5m 假设），用于解释缓存计费差异，不覆盖 total_cost。
 """
 
 import hashlib
@@ -49,6 +50,7 @@ if str(_SCRIPTS) not in sys.path:
 
 from ca_core import (
     CACHE_DISCOUNT,
+    CLAUDE_CACHE_MULTIPLIERS,
     call_time_of,
     effective_tokens_of,
     is_scheduled_free,
@@ -274,11 +276,21 @@ def _parse_claude_file(path, start_date, end_date):
             if ip is not None and op is not None:
                 input_cost = (in_tok / 1_000_000) * ip
                 output_cost = (out_tok / 1_000_000) * op
+                # P1-2：total_cost 保持 list-price 未折扣估算（历史数值不动）。
+                # 另按官方倍率算一份「计费等效」：cache_read 0.1×、cache_creation 1.25×。
+                # 本地 JSONL 只有合并的 cache_creation，无 5m/1h 细分 → 统一按 5m 估算。
                 cost = input_cost + output_cost
                 eff_in = max(in_tok - cached * (1 - CACHE_DISCOUNT), 0)
                 eff_cost = (eff_in / 1_000_000) * ip + (out_tok / 1_000_000) * op
+                billing_cost = (
+                    (in_tok
+                     + cache_creation * CLAUDE_CACHE_MULTIPLIERS["write_5m"]
+                     + cache_read * CLAUDE_CACHE_MULTIPLIERS["read"])
+                    / 1_000_000 * ip
+                    + (out_tok / 1_000_000) * op
+                )
             else:
-                input_cost = output_cost = cost = eff_cost = 0.0
+                input_cost = output_cost = cost = eff_cost = billing_cost = 0.0
             eff_tokens = effective_tokens_of(in_tok + out_tok, cached)
             is_free = is_timed_free(pricing_model, date) or is_scheduled_free(pricing_model, **_when)
             traces.append({
@@ -306,9 +318,12 @@ def _parse_claude_file(path, start_date, end_date):
                 "output_cost": round(output_cost, 4),
                 "effective_tokens": eff_tokens,
                 "effective_cost": round(eff_cost, 4),
+                # P1-2：Claude 官方倍率口径（与 total_cost 并存，互不覆盖）
+                "billing_equivalent_cost": round(billing_cost, 4),
                 "is_free": is_free,
                 # 透明字段：保留原始缓存拆分，便于后续做更精细的 Claude 缓存计价
                 "_cache_creation_input_tokens": cache_creation,
+                "_billing_equivalent_ttl": "5m_assumed",
             })
 
     title = (first_user_text[:60].strip() if first_user_text
