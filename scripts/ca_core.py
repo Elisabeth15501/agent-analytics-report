@@ -218,6 +218,15 @@ ROUTER_HOSTS = (
 DEFAULT_BLENDED_PER_MILLION = 1.0
 
 CACHE_DISCOUNT = 0.1
+# Claude prompt-cache 官方倍率（platform.claude.com/pricing）：
+# 5m cache write 1.25×、1h cache write 2×、cache read 0.1× base input。
+# 本地 Claude Code JSONL 的 cache_creation_input_tokens 是合并值，无 TTL 细分，
+# 所以 billing_equivalent_cost 统一按 5m（1.25×）估算，并在报告中显式标注该假设。
+CLAUDE_CACHE_MULTIPLIERS = {
+    "write_5m": 1.25,
+    "write_1h": 2.0,
+    "read": 0.1,
+}
 PER_MILLION = 1_000_000  # 每百万 token / 每百万积分换算分母（成本货币化统一口径）
 
 def effective_tokens_of(total_tokens, cached_tokens):

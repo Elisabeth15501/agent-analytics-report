@@ -53,6 +53,7 @@
   导入官方导出后成本取「积分」字段，升为 **L1 真值**，报告新增 §3.5 双源对账。详见
   [ADAPTERS.md](docs/ADAPTERS.md) §二 / §五。
 - 计价库 `scripts/pricing.json` 内含 **WorkBuddy 官方接口的模型与单价**（非通用市价，含 GLM-5.3 / GLM-5.3-Flash / Hy4 preview 等），以及 Claude 系列模型的**人民币折算估算价**（以 Anthropic 美元刊例价为准，可用 `pricing.local.json` 覆盖）；
+- **Claude Code 双计费口径**：`total_cost` 保持 list-price 未折扣估算（缓存读取按原价、cache_creation 未计价，历史数值不动）；`billing_equivalent_cost` 按官方倍率另算（cache_read 0.1×、cache_creation 1.25×；本地 JSONL 无 TTL 细分，统一按 5m 假设并显式标注）。两种金额都是本地估算，订阅用户不用于账单对账；
 - 升级机制依赖 `skillhub upgrade`。
 
 新增数据源的扩展方式见 [ADAPTERS.md](docs/ADAPTERS.md)。

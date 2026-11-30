@@ -277,6 +277,31 @@ def decorate_pricing_meta(result):
     result["meta"]["mode_config_cache_mtime"] = MODE_RATES_META.get(
         "config_cache_mtime"
     )
+    # P1-2：Claude 双口径标注——total_cost 是 list-price 未折扣估算，
+    # billing_equivalent_cost 才是按官方倍率算的等效口径。其他源没有该字段，不落 meta。
+    if "total_billing_equivalent_cost" in (result.get("summary") or {}):
+        result["meta"]["billing_equivalent_basis"] = {
+            "source": "claude-code",
+            "total_cost_basis": (
+                "list-price 未折扣估算：input/output 全量按刊例价，cache_read 按原价、"
+                "cache_creation 未计价；非官方账单"
+            ),
+            "billing_equivalent_basis": (
+                "Claude 官方倍率估算：input 1× / output 1× / cache_read 0.1× / "
+                "cache_creation 1.25×（按 5m 假设）"
+            ),
+            "cache_write_ttl": "5m_assumed",
+            "cache_write_multiplier": 1.25,
+            "cache_read_multiplier": 0.1,
+            "ttl_note": (
+                "本地 JSONL 的 cache_creation_input_tokens 无 5m/1h 细分；"
+                "若实际为 1h 写入（2×），该口径会低估"
+            ),
+            "billing_notice": (
+                "Claude Code 金额为本地 list-price 估算，订阅用户不用于账单对账；"
+                "权威账单以官方管理后台为准"
+            ),
+        }
 
 
 def apply_pricing_lookup(result, args, unconfigured):

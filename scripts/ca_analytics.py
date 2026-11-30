@@ -148,6 +148,10 @@ def compute_totals(bundle):
         total_output_cost=sum(t["output_cost"] for t in traces),
         total_effective_cost=round(sum(t.get("effective_cost", 0.0) for t in traces), 2),
         active_days=sorted(active_days),
+        # P1-2：Claude 官方倍率口径；其他源 trace 无该字段 → 自然为 0 且不落报告
+        total_billing_equivalent_cost=round(
+            sum(t.get("billing_equivalent_cost", 0.0) for t in traces), 2
+        ),
     )
 
 
@@ -216,6 +220,11 @@ def build_summary(result, bundle, totals, req_count, counts):
         "estimated_request_count": req_count,
         "request_estimate_gap_minutes": 15,
     }
+    # P1-2：只有 claude-code 源产出此字段，其他源不写——避免历史报告 JSON 漂移。
+    if any("billing_equivalent_cost" in t for t in bundle.traces):
+        result["summary"]["total_billing_equivalent_cost"] = (
+            totals.total_billing_equivalent_cost
+        )
 
 
 def build_task_distribution(result, bundle):

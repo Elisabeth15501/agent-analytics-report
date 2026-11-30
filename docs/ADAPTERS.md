@@ -188,7 +188,8 @@ input + cache_read + cache_create + output → total_tokens
 ```
 
 其余派生字段：`channel = "claude-code"`、`raw_model / model_key = "claude-code:<裸模型名>"`、
-`effective_tokens` / `effective_cost` 走与 WorkBuddy 一致的缓存折扣口径（缓存命中只按 10% 计入）。
+`effective_tokens` / `effective_cost` 走与 WorkBuddy 一致的缓存折扣口径（缓存命中只按 10% 计入）；
+`billing_equivalent_cost` 另按 Claude 官方倍率估算（P1-2），`_billing_equivalent_ttl = "5m_assumed"` 随 trace 落库。
 
 健壮性：坏 JSON 行、非 dict 行、缺字段行一律跳过（不抛异常）；会话元数据 `created_at` /
 `updated_at` 取文件内最小 / 最大时间戳。
@@ -224,6 +225,19 @@ Claude 系列模型已写入 `scripts/pricing.json`（单位：元 / 百万 toke
 
 `parse_channel()` 已识别 `claude-code:` 前缀，`price_of()` 对该通道取裸模型名单价。
 未命中单价的模型走通用的「未配置」流程（计入 token、不计成本，并在报告中提示）。
+
+**双口径（P1-2，2026-11-30 定稿）**：
+
+| 字段 | 口径 | 用途 |
+|---|---|---|
+| `total_cost` | list-price 未折扣估算：input/output 全量按刊例价，cache_read 按原价、cache_creation 未计价 | 历史数值不动，继续作概览头条 |
+| `effective_cost` | 项目既有缓存折算口径（cache_read 按 10% 计入） | 与 WorkBuddy 各源同口径对照 |
+| `billing_equivalent_cost` | Claude 官方倍率：input 1× / output 1× / cache_read 0.1× / cache_creation 1.25×（按 5m 假设） | 解释缓存计费差异，**不是账单** |
+
+官方 5m cache write 为 1.25×、1h 为 2×，但本地 JSONL 只有合并的
+`cache_creation_input_tokens`，无法区分 TTL → 统一按 5m 估算并在报告注脚/meta 中显式标注；
+若实际为 1h 写入，该口径会低估。Claude Code 的 dollar 数是**本地 list-price 估算**
+（官方文档明确非权威账单），订阅用户的会话成本不用于账单对账。
 
 ### 3.5 已知限制（MVP）
 

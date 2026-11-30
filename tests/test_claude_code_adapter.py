@@ -397,3 +397,29 @@ def test_raw_total_includes_cache_effective_unchanged(projects_root):
     # 计费等效口径不变：effective_tokens_of(in+out, cached) = max(1200 - 300*0.9, 0) = 930
     assert t["effective_tokens"] == 930, "effective_tokens 应保持原计费等效口径，不随 raw total 变"
     assert t["total_cost"] > 0 and t["effective_cost"] <= t["total_cost"] + 1e-9
+
+
+@allure.feature("Claude Code 适配器")
+@allure.story("P1-2 双口径")
+@allure.title("total_cost 锁死 list-price 未折扣金额，billing_equivalent_cost 按官方倍率")
+@allure.severity(allure.severity_level.CRITICAL)
+def test_billing_equivalent_cost_fixed_amount(projects_root):
+    """固定金额回归：价格来自 pricing.json（claude-sonnet-4-20250514 ¥21.6/¥108 per MTok）。
+
+    in=2000 / out=500 / cache_read=5000 / cache_create=1000：
+      total_cost            = 2000×21.6/M + 500×108/M = 0.0972（未折扣，保持不变）
+      effective_cost        = 0 + 500×108/M           = 0.0540（缓存读取按折扣）
+      billing_equivalent    = (2000 + 1000×1.25 + 5000×0.1)×21.6/M + 0.054 = 0.1350
+    """
+    _write_session(projects_root, "billing", [
+        _user("2026-02-10T10:00:00.000Z", "双口径金额校验"),
+        _assistant("2026-02-10T10:00:05.000Z", "claude-sonnet-4-20250514",
+                   2000, 500, cache_read=5000, cache_create=1000, uuid="b1"),
+    ])
+    traces, _ = _parse_claude_file(
+        projects_root / "-Users-t-proj" / "billing.jsonl", "2026-02-01", "2026-02-28")
+    t = traces[0]
+    assert t["total_cost"] == pytest.approx(0.0972)
+    assert t["effective_cost"] == pytest.approx(0.054)
+    assert t["billing_equivalent_cost"] == pytest.approx(0.135)
+    assert t["_billing_equivalent_ttl"] == "5m_assumed", "TTL 假设必须随 trace 显式落库"
