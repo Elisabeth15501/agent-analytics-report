@@ -355,15 +355,22 @@ def _iter_lines(path):
         return
 
 
-def _read_jsonl_lines(path):
-    """逐行读取 JSONL，坏行静默跳过（与 collect_traces 的容错一致）。"""
-    for ln in _iter_lines(path):
+def _read_jsonl_lines(path, stats=None, strict=False):
+    """逐行读取 JSONL；坏行计入 stats["parse_failures"]（P2-2）。
+
+    默认跳过坏行（保持原容错语义），strict=True 时改为抛 ValueError 硬失败。
+    """
+    for lineno, ln in enumerate(_iter_lines(path), 1):
         ln = ln.strip()
         if not ln:
             continue
         try:
             yield json.loads(ln)
         except (json.JSONDecodeError, TypeError, ValueError):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError("%s:%d 无法解析的 JSONL 行" % (path, lineno))
             continue
 
 
@@ -586,7 +593,8 @@ def load_db_index(db_path=None):
 
 # ── 单个会话转录解析 ────────────────────────────────────────────────────────
 
-def _parse_session_file(path, start_date, end_date, run_usage=None):
+def _parse_session_file(path, start_date, end_date, run_usage=None,
+                        parse_stats=None, strict=False):
     """解析一个 <sessionId>.jsonl → (traces, session_meta)。
 
     分组：千问办公把**一次模型响应**拆成多行（thinking / text / tool_use 各一行），
@@ -611,7 +619,7 @@ def _parse_session_file(path, start_date, end_date, run_usage=None):
     group_by_key = {}
     ctx = 0  # 已结算进上下文的估算 token
 
-    for obj in _read_jsonl_lines(path):
+    for obj in _read_jsonl_lines(path, parse_stats, strict):
         if not isinstance(obj, dict):
             continue
         typ = obj.get("type")
@@ -1083,7 +1091,7 @@ def _merge_session(a, b):
 
 
 def _assemble(start_date, end_date, home=None, projects_root=None, db_path=None,
-              use_run_logs=True):
+              use_run_logs=True, strict=False):
     """解析候选会话并做 agents.db 增强，返回 (traces, sessions, extras)。
 
     extras 里是三个新维度的成品 + 供 `meta` 落盘的能力声明（渲染层读字段，
@@ -1093,6 +1101,7 @@ def _assemble(start_date, end_date, home=None, projects_root=None, db_path=None,
     root = Path(projects_root) if projects_root else _projects_root(home)
     db_path = db_path or resolve_qwenwork_db(home)
     db_index = load_db_index(db_path)
+    parse_stats = {"parse_failures": 0}
     files = list(_iter_session_files(root, start_date, end_date, db_index))
     run_usage = {}
     if use_run_logs and files:
@@ -1104,7 +1113,8 @@ def _assemble(start_date, end_date, home=None, projects_root=None, db_path=None,
     # （本机月报实测：1022 条 trace 只有 834 个唯一 requestId，虚高 22%）。
     seen_requests = set()
     for f in files:
-        file_traces, meta = _parse_session_file(f, start_date, end_date, run_usage)
+        file_traces, meta = _parse_session_file(
+            f, start_date, end_date, run_usage, parse_stats, strict)
         info = db_index.get(meta["id"]) or {}
         # agents.db 的标题是用户在界面上看到的真名，优先于首条提问截断
         if info.get("title"):
@@ -1152,6 +1162,9 @@ def _assemble(start_date, end_date, home=None, projects_root=None, db_path=None,
             "outputs_source": "transcript:present_files ∪ <cwd>/outputs",
         },
     }
+    # 零漂移：无坏行时不写该键；有坏行才向上透传，由 meta → 报告横幅显式披露
+    if parse_stats["parse_failures"]:
+        extras["meta"]["parse_failures"] = parse_stats["parse_failures"]
     return traces, sessions, extras
 
 
@@ -1173,10 +1186,11 @@ def _finalize(sessions, extras=None):
 
 
 def collect_qwenwork_traces(start_date, end_date, home=None, projects_root=None,
-                            db_path=None):
+                            db_path=None, strict=False):
     """读取千问办公会话历史，返回统一 schema 的 trace 列表（token 为估算口径）。"""
     traces, _, _ = _assemble(start_date, end_date, home=home,
-                             projects_root=projects_root, db_path=db_path)
+                             projects_root=projects_root, db_path=db_path,
+                             strict=strict)
     return traces
 
 
@@ -1208,15 +1222,18 @@ def model_id_timeline(traces):
 
 
 def collect_qwenwork_sessions(start_date, end_date, home=None, projects_root=None,
-                              db_path=None):
+                              db_path=None, strict=False):
     """读取千问办公会话历史，返回合成 db_data（sessions 已预分类 task_type）。"""
     _, sessions, extras = _assemble(start_date, end_date, home=home,
-                                    projects_root=projects_root, db_path=db_path)
+                                    projects_root=projects_root, db_path=db_path,
+                                    strict=strict)
     return _finalize(sessions, extras)
 
 
-def collect_qwenwork(start_date, end_date, home=None, projects_root=None, db_path=None):
+def collect_qwenwork(start_date, end_date, home=None, projects_root=None,
+                     db_path=None, strict=False):
     """一次性返回 (traces, db_data)，供 collect_usage_data.py --source qwenwork 使用。"""
     traces, sessions, extras = _assemble(start_date, end_date, home=home,
-                                         projects_root=projects_root, db_path=db_path)
+                                         projects_root=projects_root, db_path=db_path,
+                                         strict=strict)
     return traces, _finalize(sessions, extras)

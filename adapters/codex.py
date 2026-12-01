@@ -113,11 +113,36 @@ def resolve_codex_sessions_root():
     return candidates[0]
 
 
-def _iter_jsonl_files(sessions_root):
-    """递归遍历 sessions 根下所有 *.jsonl（含嵌套 YYYY/MM/DD 与 archived_sessions）。"""
+def _iter_jsonl_files(sessions_root, start_date=None, end_date=None):
+    """只枚举 Codex 官方落盘布局 sessions/YYYY/MM/DD/rollout-*.jsonl（P2-1）。
+
+    archived_sessions/、临时目录、非 rollout 命名的 jsonl 一律不读；符号链接
+    （或 junction）指向 sessions 根之外的一律拒绝：resolve() 后必须仍在 root 内。
+
+    目录日期只做上界粗筛（排除未来目录）；下界刻意放宽——跨周会话创建日早于
+    查询窗口、活动落在窗口内的情况，仍交给 trace 级日期过滤处理，避免漏算。
+    """
     if not sessions_root or not sessions_root.exists():
         return
-    for f in sessions_root.rglob("*.jsonl"):
+    root = Path(sessions_root).resolve()
+    try:
+        candidates = sorted(
+            root.glob("[0-9][0-9][0-9][0-9]/[0-9][0-9]/[0-9][0-9]/rollout-*.jsonl")
+        )
+    except OSError:
+        return
+    for f in candidates:
+        folder_date = "%s-%s-%s" % (
+            f.parent.parent.parent.name, f.parent.parent.name, f.parent.name
+        )
+        if end_date and folder_date > end_date:
+            continue
+        try:
+            real = f.resolve(strict=False)
+        except (OSError, RuntimeError):
+            continue
+        if not real.is_relative_to(root):
+            continue
         yield f
 
 
@@ -398,7 +423,7 @@ def collect_codex_traces(start_date, end_date, sessions_root=None):
     """读取 Codex 会话历史，返回统一 schema 的 trace 列表（含成本字段）。"""
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     traces = []
-    for f in _iter_jsonl_files(root):
+    for f in _iter_jsonl_files(root, start_date, end_date):
         file_traces, _ = _parse_codex_file(f, start_date, end_date)
         traces.extend(file_traces)
     traces.sort(key=lambda x: x.get("started_at") or "")
@@ -420,7 +445,7 @@ def collect_codex_sessions(start_date, end_date, sessions_root=None):
     """读取 Codex 会话历史，返回合成 db_data（sessions 已预分类 task_type）。"""
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     sessions = []
-    for f in _iter_jsonl_files(root):
+    for f in _iter_jsonl_files(root, start_date, end_date):
         file_traces, meta = _parse_codex_file(f, start_date, end_date)
         # 契约：仅纳入「created_date 落在窗口内」或「窗口内有 trace」的会话；
         # 越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
@@ -447,7 +472,7 @@ def collect_codex(start_date, end_date, sessions_root=None):
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     traces = []
     sessions = []
-    for f in _iter_jsonl_files(root):
+    for f in _iter_jsonl_files(root, start_date, end_date):
         file_traces, meta = _parse_codex_file(f, start_date, end_date)
         if not _session_in_window(meta, file_traces, start_date, end_date):
             continue

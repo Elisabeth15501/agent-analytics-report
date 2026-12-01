@@ -84,6 +84,7 @@ tags:
    - 命令（默认，输出到终端/stdout，零写盘）：`python scripts/collect_usage_data.py --source <src> --period week`
    - 显式落盘（仅当用户要留存 data.json 时）：加 `--output data.json`；路径由用户控制，会覆盖同名文件。
    - 兜底：trace 未启用 / 目录不存在 → 报错并提示开启 trace 或换 `--source`。
+   - 可选 `--strict`：转录出现坏行时直接报错（默认跳过、并在报告顶部披露跳过条数；目前仅千问办公源接入）。
 4. **生成报告**
    - 命令（默认，报告渲染到 stdout）：`python scripts/generate_report.py data.json`（或 `--format html|json`）；实时模式可合并为 `generate_report.py --period week`。
    - 显式落盘（仅当用户要报告文件时）：加 `--output report.md`；路径由用户控制，会覆盖同名文件。

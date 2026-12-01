@@ -49,6 +49,11 @@ def build_parser():
         "--realtime", action="store_true", help="实时采集模式（立即采集最新数据）"
     )
     parser.add_argument(
+        "--strict", action="store_true",
+        help="严格模式：转录 JSONL 出现坏行时直接报错（默认跳过，并在报告顶部"
+        "提示跳过条数；目前仅 qwenwork 源接入）",
+    )
+    parser.add_argument(
         "--lookup-pricing",
         choices=["offline", "online"],
         default="offline",

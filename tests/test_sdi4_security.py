@@ -149,7 +149,9 @@ def test_sessions_window_filter(monkeypatch):
     monkeypatch.setattr(cc, "_parse_claude_file", _fake_claude)
     monkeypatch.setattr(cc, "_iter_jsonl_files", lambda root: ["in.jsonl", "out.jsonl", "unk.jsonl"])
     monkeypatch.setattr(cx, "_parse_codex_file", _fake_codex)
-    monkeypatch.setattr(cx, "_iter_jsonl_files", lambda root: ["in.jsonl", "out.jsonl", "unk.jsonl"])
+    monkeypatch.setattr(cx, "_iter_jsonl_files",
+                        lambda root, start_date=None, end_date=None:
+                        ["in.jsonl", "out.jsonl", "unk.jsonl"])
 
     cc_sessions = cc.collect_claude_code_sessions("2026-09-01", "2026-09-07", projects_root="x")["sessions"]
     cx_sessions = cx.collect_codex_sessions("2026-09-01", "2026-09-07", sessions_root="x")["sessions"]

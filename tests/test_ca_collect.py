@@ -137,7 +137,7 @@ def test_qwenwork_dispatch(mod, monkeypatch):
     db["skill_usage"] = {"skills": {"x": 1}, "active_days": []}
     db["outputs"] = [{"title": "run"}]
     db["_meta"] = {"single_channel": True}
-    monkeypatch.setattr(qw, "collect_qwenwork", lambda s, e: ([], db))
+    monkeypatch.setattr(qw, "collect_qwenwork", lambda s, e, strict=False: ([], db))
     b = mod.collect_from_source(_args("qwenwork"), "2026-11-01", "2026-11-30", None)
     _bundle_assert(b)
     assert b.cost_supported is False

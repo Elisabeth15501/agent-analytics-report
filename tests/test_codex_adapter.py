@@ -444,3 +444,59 @@ def test_cumulative_token_count_handles_reset(codex_home):
         "2026-02-01", "2026-02-28")
     assert len(traces) == 1, "重置后只计最新基线，不得把历史重复计入"
     assert traces[0]["input_tokens"] == 100
+
+
+# ── P2-1：会话文件枚举边界 ──────────────────────────────────────────────────
+
+@allure.feature("Codex CLI 适配器")
+@allure.story("隐私边界 · P2-1")
+@allure.title("归档目录与非 rollout 命名的 jsonl 不再被读取")
+def test_iter_jsonl_files_excludes_archived_and_foreign_names(codex_home):
+    from adapters.codex import _iter_jsonl_files
+
+    root = codex_home / "sessions"
+    good = _write_session(codex_home, "keep", [_session_meta("keep", "/p", "gpt-5-codex")])
+    # 归档目录：旧实现 rglob 会读进来
+    archived = root / "archived_sessions" / "2026" / "02" / "10" / "rollout-old.jsonl"
+    archived.parent.mkdir(parents=True)
+    archived.write_text(_session_meta("old", "/p", "gpt-5-codex") + "\n", encoding="utf-8")
+    # 日期目录内但非 rollout 命名
+    other = root / "2026" / "02" / "10" / "notes.jsonl"
+    other.write_text(_session_meta("notes", "/p", "gpt-5-codex") + "\n", encoding="utf-8")
+
+    found = list(_iter_jsonl_files(root, "2026-02-01", "2026-02-28"))
+    assert found == [good], "只应枚举日期目录下的 rollout-*.jsonl"
+
+
+@allure.feature("Codex CLI 适配器")
+@allure.story("隐私边界 · P2-1")
+@allure.title("未来日期目录被上界过滤；跨周会话的早日期目录仍保留")
+def test_iter_jsonl_files_date_boundary(codex_home):
+    from adapters.codex import _iter_jsonl_files
+
+    root = codex_home / "sessions"
+    future = _write_session(codex_home, "future", [_session_meta("future", "/p", "g")],
+                            datepath="2026/03/15")
+    early = _write_session(codex_home, "early", [_session_meta("early", "/p", "g")],
+                           datepath="2026/02/01")
+    found = list(_iter_jsonl_files(root, "2026-02-10", "2026-02-28"))
+    assert future not in found, "目录日期晚于窗口上界应跳过"
+    assert early in found, "早日期目录可能含窗内活动，不能按目录日期下界砍掉"
+
+
+@allure.feature("Codex CLI 适配器")
+@allure.story("隐私边界 · P2-1")
+@allure.title("符号链接指向 sessions 根之外时拒绝读取")
+def test_iter_jsonl_files_rejects_symlink_escape(codex_home, tmp_path):
+    from adapters.codex import _iter_jsonl_files
+
+    root = codex_home / "sessions"
+    outside = tmp_path / "outside.jsonl"
+    outside.write_text(_session_meta("outside", "/p", "g") + "\n", encoding="utf-8")
+    link = root / "2026" / "02" / "10" / "rollout-link.jsonl"
+    link.parent.mkdir(parents=True, exist_ok=True)
+    try:
+        link.symlink_to(outside)
+    except (OSError, NotImplementedError):
+        pytest.skip("当前平台/权限不支持创建符号链接")
+    assert link not in list(_iter_jsonl_files(root, "2026-02-01", "2026-02-28"))

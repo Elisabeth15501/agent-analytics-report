@@ -132,6 +132,8 @@ python scripts/collect_usage_data.py --source codex --period week --output data.
 python scripts/collect_usage_data.py --source qwenwork --period week --output data.json
 QWENWORK_HOME=/path/to/.qwenworkcn QWENWORK_DB=/path/to/agents.db \
   python scripts/collect_usage_data.py --source qwenwork --period week --output data.json
+# 转录有坏行时默认跳过并在报告顶部披露条数；--strict 改为直接报错（目前仅 qwenwork 源）
+python scripts/collect_usage_data.py --source qwenwork --period week --strict
 
 python scripts/generate_report.py data.json --output report.html --format html
 ```
