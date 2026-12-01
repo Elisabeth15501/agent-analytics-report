@@ -211,7 +211,9 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         # 能力声明（不是「这次恰好没单价」）：千问办公在语义上不支持计费维度，
         # 报告端据此压制「缺失单价 + 补价 stub」整块。见 generate_report._show_unconfigured_block
         cost_supported = SUPPORTS_COST
-        traces, db_data = collect_qwenwork(start_date, end_date)
+        traces, db_data = collect_qwenwork(
+            start_date, end_date, strict=getattr(args, "strict", False)
+        )
         sid_to_rawmodel = {
             s["id"]: (s.get("model") or "default") for s in db_data["sessions"]
         }

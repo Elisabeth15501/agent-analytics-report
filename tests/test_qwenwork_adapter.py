@@ -844,3 +844,75 @@ def test_qmodel_latest_inference_default_off(monkeypatch):
                         [dict(rule, enabled=True)])
     assert resolve_entry_model("qwenwork:qmodel_latest", "2026-08-10") == "qwen3.8-max-preview"
     assert resolve_entry_model("qwenwork:qmodel_latest", "2026-08-01") is None
+
+
+# ── P2-2：脏数据计数与报告披露 ──────────────────────────────────────────────
+
+@allure.feature("千问办公适配器")
+@allure.story("数据完整性 · P2-2")
+@allure.title("坏行计数写入 meta.parse_failures；strict 模式硬失败")
+def test_parse_failures_counted_and_strict(qw_home):
+    lines = [
+        _line(_runtime_config("s1")),
+        "{ broken json",
+        _line(_user("s1", "2026-02-16T10:00:00+08:00", "你好")),
+        "{ broken again",
+    ]
+    _write_session(qw_home, "s1", lines)
+    _, db_data = collect_qwenwork(START, END)
+    assert db_data["_meta"]["parse_failures"] == 2
+    with pytest.raises(ValueError, match="无法解析的 JSONL 行"):
+        collect_qwenwork(START, END, strict=True)
+
+    # 零漂移：干净转录不得出现该键
+    clean = qw_home / "projects" / "C--work-p1" / "s1.jsonl"
+    clean.write_text("\n".join([
+        _line(_runtime_config("s1")),
+        _line(_user("s1", "2026-02-16T10:00:00+08:00", "你好")),
+    ]) + "\n", encoding="utf-8")
+    _, clean_db = collect_qwenwork(START, END)
+    assert "parse_failures" not in clean_db["_meta"]
+
+
+@allure.feature("千问办公适配器")
+@allure.story("数据完整性 · P2-2")
+@allure.title("采集 JSON / 三格式报告顶部披露跳过条数；--strict 硬失败")
+def test_parse_failure_banner_e2e(qw_home, tmp_path):
+    _write_session(qw_home, "s1", [
+        _line(_runtime_config("s1")),
+        "{ broken json",
+        _line(_user("s1", "2026-02-16T10:00:00+08:00", "你好")),
+    ])
+    env = dict(os.environ)
+    env["QWENWORK_HOME"] = str(qw_home)
+    env.pop("QWENWORK_DB", None)
+    env["PYTHONIOENCODING"] = "utf-8"
+
+    out_json = tmp_path / "qw_bad.json"
+    cmd = [PY, str(SCRIPTS_DIR / "collect_usage_data.py"),
+           "--source", "qwenwork", "--start", START, "--end", END,
+           "-o", str(out_json)]
+    r = subprocess.run(cmd, capture_output=True, text=True, encoding="utf-8",
+                       env=env, cwd=str(SKILL_DIR))
+    assert r.returncode == 0, f"采集失败: {r.stderr[-800:]}"
+    d = json.loads(out_json.read_text(encoding="utf-8"))
+    assert d["meta"]["parse_failures"] == 1
+
+    for fmt, suffix in (("markdown", "md"), ("html", "html"), ("json", "json")):
+        out = tmp_path / ("qw_bad." + suffix)
+        rr = subprocess.run(
+            [PY, str(SCRIPTS_DIR / "generate_report.py"), str(out_json),
+             "--output", str(out), "--format", fmt],
+            capture_output=True, text=True, encoding="utf-8", env=env,
+            cwd=str(SKILL_DIR))
+        assert rr.returncode == 0, f"{fmt} 渲染失败: {rr.stderr[-800:]}"
+        txt = out.read_text(encoding="utf-8")
+        if fmt == "json":
+            assert json.loads(txt)["meta"]["parse_failures"] == 1
+        else:
+            assert "跳过 1 条" in txt, f"{fmt} 顶部应披露坏行计数"
+
+    rs = subprocess.run(cmd + ["--strict"], capture_output=True, text=True,
+                        encoding="utf-8", env=env, cwd=str(SKILL_DIR))
+    assert rs.returncode != 0, "--strict 下坏行必须硬失败"
+    assert "无法解析的 JSONL 行" in (rs.stderr + rs.stdout)

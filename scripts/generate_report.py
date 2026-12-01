@@ -1545,6 +1545,7 @@ def generate_markdown_report(data):
     lines.append(f"> **数据来源**：{_src_list}")
     lines.append("")
     lines += _source_caveat_lines("md", data)
+    lines += _parse_failure_banner("md", data)
     lines += _cost_confidence_banner("md", data)
 
     # 一、概览统计
@@ -3137,6 +3138,28 @@ def _footer_text(data):
     )
 
 
+def _parse_failure_banner(fmt, data):
+    """坏行跳过提示：qwenwork 采集器把计数写入 meta.parse_failures。"""
+    try:
+        n = int((data.get("meta", {}) or {}).get("parse_failures") or 0)
+    except (TypeError, ValueError):
+        n = 0
+    if n <= 0:
+        return []
+    if fmt == "html":
+        return [
+            '        <div class="disclaimer-box">',
+            f"            <p>⚠️ <b>数据完整性提示</b>：采集时跳过 {n} 条无法解析的转录行，"
+            "相关时段用量可能被低估。</p>",
+            "        </div>",
+        ]
+    return [
+        f"> ⚠️ **数据完整性提示**：采集时跳过 {n} 条无法解析的转录行，"
+        "相关时段用量可能被低估。",
+        "",
+    ]
+
+
 def _source_caveat_lines(fmt, data):
     """数据源专属口径横幅（无特殊口径的来源返回空列表）。
 
@@ -4101,6 +4124,7 @@ def generate_html_report(data):
     lines.append("        </div>")
     lines.append("    </div>")
     lines += _source_caveat_lines("html", data)
+    lines += _parse_failure_banner("html", data)
     lines += _cost_confidence_banner("html", data)
 
     # 一、概览统计
@@ -4754,6 +4778,9 @@ def generate_json_report(data):
         },
     }
 
+    _parse_failures = int(meta.get("parse_failures") or 0)
+    if _parse_failures:
+        report["meta"]["parse_failures"] = _parse_failures
     return json.dumps(report, ensure_ascii=False, indent=2)
 
 
