@@ -32,11 +32,10 @@ from ca_core import (
     ROUTER_ALIASES,
     DISPLAY_MERGE,
     TIMED_FREE,
-    LOW_CONFIDENCE,
-    LOW_CONFIDENCE_BIAS,
     MODE_RATES_META,
     _PRICING_LOCAL_LOADED,
 )
+import ca_core  # P3-3: 展示字段走模块引用，跟随 monkeypatch 替换（行为判定本就在 ca_core 函数内跟随）
 from ca_aggregate import build_savings_insights_from_official
 
 
@@ -263,8 +262,10 @@ def apply_cost_mode(result, args, unconfigured, totals, has_official):
 def decorate_pricing_meta(result):
     """⑱：定价透明度 meta 批量赋值（对应原 866–889 行）。"""
     result["meta"]["timed_free"] = dict(TIMED_FREE)
-    result["meta"]["low_confidence"] = dict(LOW_CONFIDENCE)
-    result["meta"]["low_confidence_bias"] = dict(LOW_CONFIDENCE_BIAS)
+    # P3-3: 用模块引用而非 from-import 值绑定，monkeypatch 替换 ca_core.LOW_CONFIDENCE 后此处跟随。
+    # 行为判定走 ca_core.low_confidence_reason()（函数内引用，本就跟随），两处口径现已一致。
+    result["meta"]["low_confidence"] = dict(ca_core.LOW_CONFIDENCE)
+    result["meta"]["low_confidence_bias"] = dict(ca_core.LOW_CONFIDENCE_BIAS)
     result["meta"]["pricing_local_loaded"] = bool(_PRICING_LOCAL_LOADED)
     result["meta"]["mode_rates"] = dict(MODE_RATES_META.get("rates", {}))
     result["meta"]["mode_cost_estimated"] = bool(
