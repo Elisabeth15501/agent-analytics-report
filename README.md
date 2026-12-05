@@ -52,7 +52,7 @@
 - **官方用量导出**：本地 trace 的成本是**估算**（静态价表无法表达服务端时段减免，且漏记图像模型 / minimax-m3 约 8.7%）。
   导入官方导出后成本取「积分」字段，升为 **L1 真值**，报告新增 §3.5 双源对账。详见
   [ADAPTERS.md](docs/ADAPTERS.md) §二 / §五。
-- 计价库 `scripts/pricing.json` 内含 **WorkBuddy 官方接口的模型与单价**（非通用市价，含 GLM-5.3 / GLM-5.3-Flash / Hy4 preview 等），以及 Claude 系列模型的**人民币折算估算价**（以 Anthropic 美元刊例价为准，可用 `pricing.local.json` 覆盖）；
+- 计价库 `scripts/pricing.json` 内含 **WorkBuddy 官方接口的模型与单价**（非通用市价，含 GLM-5.4 / GLM-5.3 / GLM-5.3-Flash / MiniMax-M4 / Hy4 preview 等），以及 Claude 系列模型的**人民币折算估算价**（以 Anthropic 美元刊例价为准，可用 `pricing.local.json` 覆盖）；
 - **计费口径归属（平台活动 vs 标准价）**：`models` 段只放按模型 API 文档定义的标准价，自定义模型（`custom-local:*`）可直接复用同名配置。限时免费、已下架标记、GLM-5.2 夜猫子折扣是 **WorkBuddy 官方通道专属**的平台规则，判定集中在 `adapters/workbuddy.py`，仅对 `gateway / tier / router` 生效——自定义端点与其它数据源不会继承平台限免或"下架"标记（下架模型的历史价仍可全通道复用）。时段规则（峰谷双档 / 限期促销）属官方 API 计费，仍全通道生效。已下架模型的历史价存于独立的 `delisted` 段，不再并入 `models`；
 - **Claude Code 双计费口径**：`total_cost` 保持 list-price 未折扣估算（缓存读取按原价、cache_creation 未计价，历史数值不动）；`billing_equivalent_cost` 按官方倍率另算（cache_read 0.1×、cache_creation 1.25×；本地 JSONL 无 TTL 细分，统一按 5m 假设并显式标注）。两种金额都是本地估算，订阅用户不用于账单对账；
 - 升级机制依赖 `skillhub upgrade`。
