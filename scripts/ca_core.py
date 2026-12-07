@@ -3,7 +3,7 @@
 # （从 collect_usage_data.py 拆分，2026-09-02）
 #
 # 模型单价（元 / 1M tokens）来源：联网查证 2026-07-29；限时免费截止日随官方活动更新。
-# 本模块不含任何 IO；路由类别名（auto / 三档）单价由「所有计费模型均价」估算。
+# 本模块不读写用户会话数据；仅加载自有定价与规则配置（pricing.json / pricing.local.json / task_rules.json）；路由类别名（auto / 三档）单价由「所有计费模型均价」估算。
 
 import argparse
 import calendar
@@ -33,7 +33,7 @@ TIMED_FREE = {
     # 兜底种子值；运行时 _load_pricing_config() 会从 pricing.json 合并覆盖，
     # 以 pricing.json 的 timed_free 段为准（权威源）。
     "hy3": "2026-11-15",
-    "hy4flash-free": "2026-11-30",  # 11-19 实测：付费调用切到独立 key hy4flash，故免费期 key 可安全归零
+    "hy4flash-free": "2026-12-31",  # 2026-12-08 更新：官方免费额度延续至 12-31 23:59；付费调用仍切独立 key hy4flash
 }
 
 LOW_CONFIDENCE = {
@@ -100,7 +100,7 @@ MODEL_PRICING = {
     # 路由别名：无单一单价，由代码估算（见 ROUTER_ALIASES）
     "auto": None,            # WorkBuddy 智能路由：执行时自动调配最适合模型
     # —— 腾讯混元（官方 RMB）——
-    "hy4flash-free": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4 flash 免费期 trace key（2026-11-16 首发，限免至 11-30 23:59）：官方 ¥0.5/¥2/缓存0.02；trace 实测 key 为 hy4flash-free，非 hy4-flash；11-19 起该期已进 timed_free 归零
+    "hy4flash-free": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4 flash 免费期 trace key（2026-11-16 首发，限免延至 12-31 23:59）：官方 ¥0.5/¥2/缓存0.02；trace 实测 key 为 hy4flash-free，非 hy4-flash；11-19 起该期已进 timed_free 归零
     "hy4flash": {"input": 0.5, "output": 2.0, "cache_hit_input": 0.02},  # Hy4 flash 付费期 trace key（2026-11-19 实测）：免费额度用尽后从 hy4flash-free 切换而来，账单展示名 hy4-flash；刊例价同 0.5/2/0.02
     "hy4": {"input": 6.0, "output": 18.0, "cache_hit_input": 0.3},  # Hy4 正式版（2026-11-04）：限免已于 11-15 23:59 结束，11-16 起恢复计费；刊例价不变 6/18/0.3
     "hy4-preview": {"input": 6.0, "output": 18.0},  # 腾讯混元 Hy4 preview（2026-08-28 发布开源，WorkBuddy 首发）：输入6 / 输出18（缓存命中0.3）；WorkBuddy 2 周限免

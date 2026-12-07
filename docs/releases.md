@@ -6,6 +6,7 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 | 版本 | 日期 | 主题 | GitHub Release |
 |---|---|---|---|
+| **v2.0.0** | 2026-12-08 | 计费口径归位（custom-local 不再继承平台限免，行为变更）+ 六源与宿主感知 auto + Claude 双计费口径 + Hy4 flash 限免延至 12-31；版本升 2.0.0 | 待发布（未创建 tag） |
 | **v1.9.15** | 2026-10-26 | 消 ClawHub suspicious：B1 隐私措辞精确化（"不写文件"→"默认不写任何文件，除非显式 --output"）+ B2 注释误报收敛（去 thread_id/run- 字面量）；版本号五处同步 | [tag/v1.9.15](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.15) |
 | **v1.9.14** | 2026-10-21 | 文档清理：移除 CHANGELOG 内误写伪密钥字面量（消 skill-publish-gate PRIVACY redline），复跑 BLOCKED→NEEDS_FIX | [tag/v1.9.14](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.14) |
 | **v1.9.13** | 2026-10-21 | 发布门禁闭环：test_sdi4 伪密钥改为运行时拼接（消 skill-publish-gate CRITICAL 误报）+ SKILL.md 补 requires 声明；复跑 BLOCKED→NEEDS_FIX(critical=0) | [tag/v1.9.13](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.13) |
@@ -42,6 +43,18 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 ---
 
+## v2.0.0 — 2026-12-08
+### 计费口径归位、六源支持与宿主感知 auto（含行为变更）
+
+**⚠️ 行为变更**：WorkBuddy 平台限免 / 下架 / 折扣规则仅对官方通道 `gateway / tier / router` 生效；`custom-local:*` 与其它数据源不再继承平台限免，按 API 标准价计价。历史版本中 `custom-local:hy4flash-free` 在限免期被误归零，本版起按 ¥0.5 / ¥2 计。依赖旧口径者请用本机 `pricing.local.json` 覆盖。
+
+- 六源支持（新增 generic、Dumate 专用 OpenCode SQLite reader）+ `--source auto` 宿主感知，识别失败走 generic。
+- Claude 双计费口径：`total_cost` 保持 list-price 未折扣估算不变，另加 `billing_equivalent_cost`（官方倍率，TTL 按 5m 假设并标注）。
+- 计费规则归适配器：`pricing.json.models` 仅 API 标准价，平台规则集中 `adapters/workbuddy.py` 并做通道门控；已下架历史价入 `delisted`；时段规则仍全通道。
+- token 异常统一 `effective_tokens`；Codex 枚举边界收窄；QwenWork 坏行计数 + `--strict`；`LOW_CONFIDENCE` 展示跟随模块绑定。
+- 模型清单新增 GLM-5.4 / MiniMax-M4 / Kimi-K3-Pro 归一；Hy4 flash 免费期延至 2026-12-31 23:59。
+- 文档与门禁：README / SKILL / ADAPTERS 同步，wiki 双门禁 PASS，P3-5 措辞补齐，五处版本号对齐 2.0.0。
+
 ## v1.9.15 — 2026-10-26
 ### 消 ClawHub suspicious：B1 隐私措辞精确化 + B2 注释误报收敛
 

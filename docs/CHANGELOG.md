@@ -3,6 +3,20 @@
 本文件记录 Agent 用量分析报告（agent-analytics-report）的版本变更。
 
 
+## [2.0.0] — 2026-12-08
+### 计费口径归位、六源支持与宿主感知 auto（含行为变更）
+
+**⚠️ 行为变更（需迁移注意）**：WorkBuddy 平台限免 / 下架 / GLM-5.2 折扣规则现仅对官方通道 `gateway / tier / router` 生效。自定义端点（`custom-local:*`）与其它数据源不再继承平台限免，按 API 标准价计价。历史版本中 `custom-local:hy4flash-free` 在平台限免期被误归零，本版起按 ¥0.5 / ¥2 标准价计；若对账依赖旧口径，请用本机 `pricing.local.json` 覆盖，或改用官方通道数据。此项从 1.9.x 升为 2.0.0 的主因。
+
+- **六源支持与宿主感知 auto**：新增 generic 兜底源、Dumate 改专用 OpenCode SQLite reader；`--source auto` 由固定优先级改为宿主感知（skill 安装路径为主信号），宿主识别失败一律走 generic，显式 `--source` 完全绕过。
+- **Claude 双计费口径**：`total_cost` 保持 list-price 未折扣估算、历史数值不动；新增 `billing_equivalent_cost` 按官方倍率（cache_read 0.1× / cache_creation 1.25×，TTL 未知按 5m 假设并显式标注），三格式条件性输出，非 Claude 源零漂移。
+- **计费规则归位**：限时免费 / 下架标记 / 平台折扣集中在 `adapters/workbuddy.py` 且仅官方通道门控；`pricing.json` 的 `models` 段只放 API 标准价，已下架历史价移入 `delisted` 段，自定义模型复用同名标准价；时段规则（峰谷 / 限期促销）属 API 计费，保持全通道生效。
+- **数据正确性与完整性**：token 会话异常口径统一 `effective_tokens`；Codex 会话枚举收窄到 `YYYY/MM/DD/rollout-*.jsonl` 并防符号链接逃逸；QwenWork 坏行不再静默（报告告警 + 可选 `--strict`）；`LOW_CONFIDENCE` 展示字段改为模块引用，跟随运行时覆盖。
+- **模型清单**：新增 GLM-5.4（¥8 / ¥28 / 缓存 ¥2）、MiniMax-M4（¥5 / ¥20 / 缓存 ¥0.3），Kimi-K3-Pro 确认为 kimi-k3.1-pro 的 UI 简写并双 key 同价归一。
+- **限免延期**：WorkBuddy Hy4 flash 免费期（`hy4flash-free`）由 2026-11-30 延续至 **2026-12-31 23:59**；付费调用仍切独立 key `hy4flash`，二者经 display_merge 合并显示。
+- **文档与门禁**：README / SKILL / ADAPTERS 口径同步；wiki 1.9.x 漂移治理完成，双门禁 PASS；P3-5 措辞（update_url、触发词、`ca_core` IO 注释）补齐。
+- 版本号五处同步至 2.0.0；发布一致性门禁 `test_version_parity` 通过。
+
 ## [1.9.15] — 2026-10-26
 ### 消 ClawHub suspicious：B1 隐私措辞精确化 + B2 注释误报收敛
 

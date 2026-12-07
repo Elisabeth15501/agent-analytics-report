@@ -1,7 +1,7 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 1.9.15
+version: 2.0.0
 metadata: metadata.json
 requires: ["python3"]
 displayName: Agent 用量分析报告
