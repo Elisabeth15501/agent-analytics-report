@@ -2,7 +2,7 @@
 
 ## 示例 1：一句话生成周报（最常用）
 
-用户说：**「生成这周的使用报告」**
+用户说：**「生成这周的 Agent 使用报告」**
 
 技能自动执行（默认渲染到终端/stdout，零写盘；下面带 `--output` 的是显式落盘、供留存文件时才加，路径由用户控制并会覆盖同名文件）：
 
@@ -32,7 +32,7 @@ python scripts/generate_report.py data.json --output 使用情况报告.md
 
 ## 示例 2：指定月份出月报
 
-用户说：**「生成 7 月的使用报告」**
+用户说：**「生成 7 月的 Agent 使用报告」**
 
 ```bash
 python scripts/generate_report.py --start 2026-07-01 --end 2026-07-31 --output 七月报告.md

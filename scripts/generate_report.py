@@ -3609,7 +3609,7 @@ def _build_tokens_only_analysis(fmt, data):
     )
     L.append("            <tbody>")
     for i, r in enumerate(top, 1):
-        models = "、".join(r.get("models", [])[:3]) or "—"
+        models = "、".join(_esc(x) for x in r.get("models", [])[:3]) or "—"
         L.append(
             f"                <tr><td>{i}</td><td>{_esc(r['title'])}</td>"
             f"<td>{_esc(r['task_type'])}</td>"
@@ -3851,7 +3851,7 @@ def build_cost_analysis_section(fmt, data):
         "<th>实际消耗</th><th>调用</th><th>主要模型</th></tr>"
     )
     for i, r in enumerate(rows[:10], 1):
-        models = "、".join(r.get("models", [])[:3]) or "—"
+        models = "、".join(_esc(x) for x in r.get("models", [])[:3]) or "—"
         L.append(
             f"            <tr><td>{i}</td><td>{_esc(r['title'])}</td><td>{_esc(r['task_type'])}</td>"
             f"<td>¥{r['effective_cost']:.2f}</td><td>{format_number(r['effective_tokens'])}</td>"
@@ -3932,8 +3932,8 @@ def build_cost_analysis_section(fmt, data):
             )
         for it in items:
             L.append(
-                f"            <li><b>{it['model']}</b> 当前花费 ¥{it['cost']:.2f}（占付费成本 {it['cost_share']:.1f}%）；"
-                f"若简单任务迁移至 <b>{it['alternative']}</b>（{it['note']}），"
+                f"            <li><b>{_esc(it['model'])}</b> 当前花费 ¥{it['cost']:.2f}（占付费成本 {it['cost_share']:.1f}%）；"
+                f"若简单任务迁移至 <b>{_esc(it['alternative'])}</b>（{_esc(it['note'])}），"
                 f"预计月省 <b>¥{it['estimated_monthly_save']:.2f}</b>。</li>"
             )
         L.append("        </ul>")
@@ -4333,7 +4333,7 @@ def generate_html_report(data):
         top = task_token_stats[0]
         top_pct = (top.get("effective_tokens", 0) / total_eff * 100) if total_eff else 0
         lines.append(
-            f"        <p>🔥 <strong>实际消耗最高的任务类型</strong>：{top['task_type']} —— "
+            f"        <p>🔥 <strong>实际消耗最高的任务类型</strong>：{_esc(top['task_type'])} —— "
             f"{format_number(top.get('effective_tokens', 0))} token（原始 {format_number(top['total_tokens'])}），"
             f"占 {top_pct:.1f}%"
             + ("" if _hidden_h else f"，实际成本 ¥{top.get('effective_cost', 0):.2f}")

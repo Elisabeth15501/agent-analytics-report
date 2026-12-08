@@ -140,7 +140,9 @@
         "~/.claude/projects/<cwd哈希>/*.jsonl（仅一级工程目录，不递归更深）",
         "~/.codex/sessions/（rollout-*.jsonl，按日期子目录）",
         "~/.qwenworkcn/（转录 + runs 日志 + agents.db + outputs）",
-        "DUMATE 覆盖目录（DUMATE_HOME / DUMATE_OUTPUTS_DIR）"
+        "DUMATE_DB_PATH 指向的 opencode.db（仅 session/message 白名单表）",
+        "GENERIC_HOME 显式根目录（JSONL / SQLite）",
+        "QWENWORK_HOME / QWENWORK_DB 指向的千问办公数据"
       ],
       "guarantee": "不递归扫 ~/.workbuddy；claude-code/codex 仅枚举一级工程/日期目录；越窗会话元数据整体跳过"
     },
@@ -165,8 +167,13 @@
         "CLAUDE_PROJECTS_DIR",
         "CLAUDE_CONFIG_DIR",
         "CODEX_HOME",
-        "DUMATE_HOME",
-        "DUMATE_OUTPUTS_DIR"
+        "DUMATE_DB_PATH",
+        "GENERIC_HOME",
+        "GENERIC_PROJECTS_DIR",
+        "OPENCLAW_HOME",
+        "QWENWORK_HOME",
+        "QWENWORK_DB",
+        "AAR_TASK_LLM_ACK"
       ],
       "guarantee": "仅用于指向数据源根目录，不读取任何密钥/凭证"
     }

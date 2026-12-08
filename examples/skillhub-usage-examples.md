@@ -19,8 +19,8 @@
 **技能执行**
 
 ```bash
-python scripts/collect_usage_data.py --period week --output data.json
-python scripts/generate_report.py data.json --output 本周报告.md
+python scripts/collect_usage_data.py --period week > data.json
+python scripts/generate_report.py data.json --output 本周报告.md   # 仅当用户指定留存路径时才加 --output
 ```
 
 **输出示意**

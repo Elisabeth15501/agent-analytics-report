@@ -93,7 +93,7 @@ git clone <your-repo-url> ~/.qwenworkcn/skills/agent-analytics-report
 # 或在 SkillHub 安装后，把技能目录拷到 ~/.qwenworkcn/skills/ 下
 ```
 
-装好后在千问办公里直接说「生成我用量报告 / 周报」，或用命令行：
+装好后在千问办公里直接说「生成我的 Agent 用量报告 / Agent 周报」（须是 Agent 用量 / Token / 成本语境；通用周报请先澄清数据源），或用命令行：
 
 ```bash
 cd ~/.qwenworkcn/skills/agent-analytics-report
