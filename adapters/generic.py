@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""adapters/generic.py — 通用 Agent 数据源适配器（阶段 1 / P0）。
+"""adapters/generic.py — 通用 Agent 数据源适配器。
 
 定位：为尚未写专用适配器的 Agent 提供**显式** ``--source generic`` 数据源，
 以及 ``--source auto`` 全不命中时的兜底源。只读、离线、零金额。
@@ -13,7 +13,7 @@
   * token：L1 账单 > L2 上游回传 > L3 tokenizer > L4 字符启发式，逐条标
     ``tokens_source`` / ``tokens_source_layer``；缺失标 ``missing``，不静默写 0；
     中文 L4 带偏差提示；跨层不合并成单一口径。
-  * OTel：属性名走旧→新别名层，pin 到注册表提交 afd3ff6b，不把旧名当主契约。
+  * OTel：属性名走旧→新别名层，按注册表别名层解析，不把旧名当主契约。
 
 对外入口：``collect_generic(start_date, end_date, **kw) -> (traces, db_data)``，
 与 docs/ADAPTERS.md §7.1 的 ``collect_<agent>`` 契约一致。

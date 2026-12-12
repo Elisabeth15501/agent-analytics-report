@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""批次 5 采集层测试 — pytest + Allure 双可视化。
+"""采集层测试 — pytest + Allure 双可视化。
 
 被测对象：scripts/ca_collect.py（从 collect_usage_data.py::main 搬出的 6 路分发 +
 WorkBuddy 三步时序）。测试分三档：
 
-  * 正常例 N1–N6：6 路源各自分发正确，返回 CollectionBundle 的 11 字段、
+  * 正常例：6 路源各自分发正确，返回 CollectionBundle 的 11 字段、
     cost_supported / source_meta / task_types 口径符合各源契约；
-  * 边界例 B1–B4：预分类收口、LLM 分类器分支、空数据、SQLite 补全查询失败降级；
-  * 报错例 E1–E2：下游 adapter / 分类器抛异常时不吞错、向上传播。
+  * 边界例：预分类收口、LLM 分类器分支、空数据、SQLite 补全查询失败降级；
+  * 报错例：下游 adapter / 分类器抛异常时不吞错、向上传播。
 
 白盒手段：monkeypatch 各 adapter 的 collect_<agent> 与 ca_collect 的模块级依赖，
 避免读用户真实数据（CI 结果不因本机安装状态漂移）；WorkBuddy 三步时序用
@@ -98,7 +98,7 @@ def _args(source):
 
 # ───────────────────────── 正常例 ─────────────────────────
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("N1 claude-code 分发：预分类收口 + 零 skill/outputs/memory")
 def test_claude_code_dispatch(mod, monkeypatch):
     fake_traces = [{"date": "2026-11-10", "session_id": "s1", "total_tokens": 10}]
@@ -115,7 +115,7 @@ def test_claude_code_dispatch(mod, monkeypatch):
     assert b.skill_usage["active_days"] == ["2026-11-10"]
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("N2 codex 分发：返回结构同源、不误带 WorkBuddy 字段")
 def test_codex_dispatch(mod, monkeypatch):
     monkeypatch.setattr(
@@ -128,7 +128,7 @@ def test_codex_dispatch(mod, monkeypatch):
     assert b.cost_supported is True
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("N3 qwenwork 分发：SUPPORTS_COST=False + _meta 合并")
 def test_qwenwork_dispatch(mod, monkeypatch):
     qw = _adapter("qwenwork")
@@ -146,7 +146,7 @@ def test_qwenwork_dispatch(mod, monkeypatch):
     assert b.memory_logs == {}  # 不得硬凑 memory_logs
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("N4 dumate 分发：本地标注 + 零金额 + 无条件直采任务类型")
 def test_dumate_dispatch(mod, monkeypatch):
     dm = _adapter("dumate")
@@ -172,7 +172,7 @@ def test_dumate_dispatch(mod, monkeypatch):
     assert b.source_meta["dumate_db"] == "/tmp/opencode.db"
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("N5 generic 分发：tokens_only + 隐私红线（零 memory_logs）")
 def test_generic_dispatch(mod, monkeypatch):
     g = _adapter("generic")
@@ -205,7 +205,7 @@ class _FakeConn:
         self.closed = True
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("N6 WorkBuddy 三步时序：补全 → setdefault → 重采不可重排")
 def test_workbuddy_three_steps(mod, monkeypatch):
     db = _fake_db([{"id": "s1", "model": "gateway-model"}])
@@ -247,7 +247,7 @@ def test_workbuddy_three_steps(mod, monkeypatch):
 
 # ───────────────────────── 边界例 ─────────────────────────
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("B1 预分类收口：classifier=None 时保留适配器 task_type，缺省落「其他」")
 def test_adapter_presets_without_classifier(mod):
     db = _fake_db([
@@ -258,7 +258,7 @@ def test_adapter_presets_without_classifier(mod):
     assert result == {"s1": "编码", "s2": "其他"}
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("B2 有 LLM 分类器时基于 sessions 重分类（不收口预分类）")
 def test_adapter_with_classifier(mod, monkeypatch):
     db = _fake_db([{"id": "s1", "model": "m1", "task_type": "编码"}])
@@ -276,7 +276,7 @@ def test_adapter_with_classifier(mod, monkeypatch):
     assert seen["classifier"] is marker and seen["sessions"] is db["sessions"]
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("B3 空数据边界：空 sessions/traces 仍返回结构完整的 Bundle")
 def test_empty_data(mod, monkeypatch):
     monkeypatch.setattr(
@@ -289,7 +289,7 @@ def test_empty_data(mod, monkeypatch):
     assert b.sid_to_rawmodel == {} and b.cost_supported is True
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("B4 补全查询失败降级：SQLite 报错只告警、不中断采集")
 def test_supplementary_query_failure_degrades(mod, monkeypatch, capsys):
     db = _fake_db([{"id": "s1", "model": "gateway-model"}])
@@ -318,7 +318,7 @@ def test_supplementary_query_failure_degrades(mod, monkeypatch, capsys):
 
 # ───────────────────────── 报错例 ─────────────────────────
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("E1 adapter 抛异常：不吞错，原样向上传播")
 def test_adapter_error_propagates(mod, monkeypatch):
     def boom(s, e):
@@ -329,7 +329,7 @@ def test_adapter_error_propagates(mod, monkeypatch):
         mod.collect_from_source(_args("claude-code"), "2026-11-01", "2026-11-30", None)
 
 
-@allure.feature("批次5 采集层")
+@allure.feature("采集层")
 @allure.title("E2 分类器抛异常：不吞错，原样向上传播")
 def test_classifier_error_propagates(mod, monkeypatch):
     def boom(sessions, classifier=None):

@@ -1,13 +1,13 @@
 # -*- coding: utf-8 -*-
-"""v1.7.1 时段定价回归 — pytest + Allure 双可视化。
+"""时段定价回归 — pytest + Allure 双可视化。
 
 覆盖 Phase B 三项：
 
-B4 按时间戳应用 timed_free：hy4-preview 夜间 23:00–08:00 免费（2026-09-11 起）。
+按时间戳应用 timed_free：hy4-preview 夜间 23:00–08:00 免费（2026-09-11 起）。
   此前只传日期级 timed_free，夜间调用被当作白天计费，是低置信度模型被严重高估的根因。
-B5 按时间戳应用 mode_rates 峰谷双档：deepseek-v4.1-flash 周一至周五 09:00–12:00 /
+按时间戳应用 mode_rates 峰谷双档：deepseek--flash 周一至周五 09:00–12:00 /
   14:00–18:00 用 peak 价（input=2.0/output=8.0），其余时段用空闲价（1.0/4.0）。
-B6 促销跨期（手动段）：glm-5.3 / glm-5.3-flash 发布期 5 折（至 2026-09-09）。
+促销跨期（手动段）：glm-5.3 / glm-5.3-flash 发布期 5 折（至 2026-09-09）。
 
 全部基于 pricing.json 的真实 scheduled_pricing 配置 + 真实模型刊例价，白盒验证。
 """
@@ -92,7 +92,7 @@ def test_b4_hy4_preview_no_hour_is_conservative():
 
 
 # --------------------------------------------------------------------------
-# B5 · deepseek-v4.1-flash 峰谷双档
+# B5 · deepseek--flash 峰谷双档
 # --------------------------------------------------------------------------
 
 def test_b5_peak_window_weekday_morning():
@@ -120,7 +120,7 @@ def test_b5_peak_window_evening():
 
 
 # --------------------------------------------------------------------------
-# B6 · glm-5.3 / glm-5.3-flash 促销跨期 5 折
+# · glm-5.3 / glm-5.3-flash 促销跨期 5 折
 # --------------------------------------------------------------------------
 
 def test_b6_glm53_promo_active():

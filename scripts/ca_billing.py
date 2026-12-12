@@ -1,10 +1,10 @@
-"""ca_billing.py — 计价口径判定与定价补价（main() 拆分 · 批次 2 建立，批次 4 扩充）。
+"""ca_billing.py — 计价口径判定与定价补价（main() 拆分 ·  建立）。
 
-批次 2 收纳（自门面原样搬入，语义不变）：
+自 main 局部函数抽出（自门面原样搬入，语义不变）：
   - _decide_cost_mode          : 计价模式判定（纯函数）
   - fetch_remote_pricing       : 用户自有定价镜像拉取（仅显式 --pricing-api 时调用）
 
-批次 4 收纳（自 main 内联代码块抽出，语义不变；阶段 I 仅建新、main 不调用）：
+自 main 内联代码块抽出（自 main 内联代码块抽出，语义不变；待 main 切流后启用）：
   - import_official_l1         : ⑮ 官方导出 L1 对账（含第 3 处 exit 2）
   - collect_unconfigured_models: ⑯ 未配置单价模型收集 + 折裸名去重
   - tier_pricing_basis_meta    : ⑯ 档位计价口径 meta（原与 unconfigured 相邻）
@@ -16,7 +16,7 @@
   - fetch_remote_pricing 用 `urllib.request.urlopen`（模块单例），保留 import 形式，
     使测试 `monkeypatch.setattr(cud.urllib.request, "urlopen", ...)` 仍命中同一对象。
   - import_official_l1 内 `DISPLAY_MERGE` 用 `dict(DISPLAY_MERGE)` 调用时复制，
-    保持门面/`test_display_merge` 原地改的是同一 dict 对象（契约 2）。
+    保持门面/`test_display_merge` 原地改的是同一 dict 对象（既定契约）。
   - 门面 collect_usage_data.py re-export 全部名字，测试按旧路径访问不受影响。
 """
 
@@ -35,7 +35,7 @@ from ca_core import (
     MODE_RATES_META,
     _PRICING_LOCAL_LOADED,
 )
-import ca_core  # P3-3: 展示字段走模块引用，跟随 monkeypatch 替换（行为判定本就在 ca_core 函数内跟随）
+import ca_core  # 展示字段走模块引用，跟随 monkeypatch 替换（行为判定本就在 ca_core 函数内跟随）
 from ca_aggregate import build_savings_insights_from_official
 
 
@@ -84,7 +84,7 @@ def fetch_remote_pricing(api_url, unconfigured_models, timeout=10):
     """拉取用户自有定价镜像（仅当 --pricing-api 显式传入时调用；默认路径不调用，零网络）。
 
     返回 {model: {"input": float, "output": float}}；任何网络/解析异常均吞掉并返回空 dict，
-    保证目标不可达时优雅降级而非崩溃（修复 SDI-4：原实现 except 只接 requests.RequestException，
+    保证目标不可达时优雅降级而非崩溃（修复 原实现 except 只接 requests.RequestException，
     urllib 抛出的 URLError/HTTPError 会逃逸导致采集器崩溃）。URL 只来自命令行参数，不从 trace/
     会话内容派生（防 SSRF）。
     """
@@ -111,13 +111,13 @@ def fetch_remote_pricing(api_url, unconfigured_models, timeout=10):
     return network_estimates
 
 
-# ── 批次 4：计费口径 ─────────────────────────────────────────────
+# ── 计费口径 ─────────────────────────────────────────────
 
 def import_official_l1(result, args, window):
     """⑮：官方导出 L1 对账（对应原 747–823 行）；含第 3 处 exit 2。
 
     window 提供 start_date / end_date（原为 main 局部变量）。
-    DISPLAY_MERGE 在调用时 dict(...) 复制（契约 2），保持与门面原地改同一对象。
+    DISPLAY_MERGE 在调用时 dict(...) 复制（既定契约），保持与门面原地改同一对象。
     """
     if not args.import_official:
         return
@@ -262,7 +262,7 @@ def apply_cost_mode(result, args, unconfigured, totals, has_official):
 def decorate_pricing_meta(result):
     """⑱：定价透明度 meta 批量赋值（对应原 866–889 行）。"""
     result["meta"]["timed_free"] = dict(TIMED_FREE)
-    # P3-3: 用模块引用而非 from-import 值绑定，monkeypatch 替换 ca_core.LOW_CONFIDENCE 后此处跟随。
+    # 用模块引用而非 from-import 值绑定，monkeypatch 替换 ca_core.LOW_CONFIDENCE 后此处跟随。
     # 行为判定走 ca_core.low_confidence_reason()（函数内引用，本就跟随），两处口径现已一致。
     result["meta"]["low_confidence"] = dict(ca_core.LOW_CONFIDENCE)
     result["meta"]["low_confidence_bias"] = dict(ca_core.LOW_CONFIDENCE_BIAS)
@@ -278,7 +278,7 @@ def decorate_pricing_meta(result):
     result["meta"]["mode_config_cache_mtime"] = MODE_RATES_META.get(
         "config_cache_mtime"
     )
-    # P1-2：Claude 双口径标注——total_cost 是 list-price 未折扣估算，
+    # Claude 双口径标注——total_cost 是 list-price 未折扣估算，
     # billing_equivalent_cost 才是按官方倍率算的等效口径。其他源没有该字段，不落 meta。
     if "total_billing_equivalent_cost" in (result.get("summary") or {}):
         result["meta"]["billing_equivalent_basis"] = {
@@ -322,7 +322,7 @@ def apply_pricing_lookup(result, args, unconfigured):
     # ── 安全守卫（防 SSRF + 默认离线）──
     # 仅当用户「显式传入 --pricing-api <URL>」时才拉取**用户自己的**定价镜像；
     # URL 只来自命令行参数，绝不从 trace / 会话内容派生。目标不可达时由
-    # fetch_remote_pricing 统一接 urllib 自身异常并优雅降级（修复 SDI-4）。
+    # fetch_remote_pricing 统一接 urllib 自身异常并优雅降级（修复 隐私边界）。
     if args.lookup_pricing == "online" and args.pricing_api and unconfigured:
         pricing_lookup["network_estimates"] = fetch_remote_pricing(args.pricing_api, unconfigured)
     result["meta"]["pricing_lookup"] = pricing_lookup

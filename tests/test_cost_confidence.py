@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""L1 · 成本置信度（v1.5.2）— pytest + Allure 双可视化。
+"""L1 · 成本置信度 — pytest + Allure 双可视化。
 
 背景：静态价表（pricing.json）在数学上无法表达「服务端时段减免 / 用户免费额度」，
 导致 hy4-preview（夜间免费）等模型的估算严重高于实际账单（实测 12 次中 11 次积分 0）。
-v1.5.2 不试图让价表变准，而是把「你在看哪一级成本」显式化：
+不试图让价表变准，而是把「你在看哪一级成本」显式化：
   - L2 估算（默认，未导入官方导出）→ 报告顶部警告 + 模型标 ⚠ + 剔除出「最贵模型」结论
-  - L1 真值（导入官方导出后）→ 横幅自动切换（v1.6.0 落地，此处先锁定渲染契约）
+  - L1 真值（导入官方导出后）→ 横幅自动切换（落地，此处先锁定渲染契约）
 
 覆盖：
   - pricing.json 的 low_confidence 段被采集层读入 meta
@@ -84,7 +84,7 @@ def test_pricing_json_has_low_confidence_section():
     from pathlib import Path
     p = Path(__file__).resolve().parent.parent / "scripts" / "pricing.json"
     data = json.loads(p.read_text(encoding="utf-8"))
-    assert "low_confidence" in data, "pricing.json 缺少 low_confidence 段（v1.5.2）"
+    assert "low_confidence" in data, "pricing.json 缺少 low_confidence 段"
     lc = data["low_confidence"]
     assert "hy4-preview" in lc, "hy4-preview 夜间免费导致估算严重偏高，必须标为低置信度"
     assert "夜间" in lc["hy4-preview"], "原因说明应写清「夜间免费」这一根因，便于用户理解"
@@ -124,7 +124,7 @@ def test_html_banner_shows_l2_estimate(report_module):
 def test_banner_switches_to_l1_when_official(report_module):
     """meta.cost_source='official' **且**确有官方数据时，横幅切换为 L1 真值。
 
-    v1.6.0 收紧了 v1.5.2 预留的契约：光有 cost_source 标记不够，必须真的拿到
+    收紧了 预留的契约：光有 cost_source 标记不够，必须真的拿到
     official_usage 数据。否则会渲染出「L1 真值（未导入官方用量导出）」这种自相
     矛盾的横幅——宁可回落 L2 的诚实估算，也不要一个假的真值。
     """
@@ -169,7 +169,7 @@ def test_low_confidence_excluded_from_top_cost_but_disclosed(report_module):
 
 @allure.feature("成本置信度")
 @allure.story("最贵模型结论")
-@allure.title("P1-1 全部付费模型均为低置信度时三格式统一省略赢家 + 数据不足说明")
+@allure.title("全部付费模型均为低置信度时三格式统一省略赢家 + 数据不足说明")
 def test_all_priced_low_confidence_no_winner_all_formats(report_module):
     """无合格模型时不得把低置信度模型放回当赢家；MD/HTML/JSON 三格式统一。"""
     d = _data_with_lc(LC_MAP)
@@ -208,7 +208,7 @@ def test_no_low_confidence_config_renders_no_noise(report_module):
 @allure.feature("成本置信度")
 @allure.story("零回归")
 def test_cost_chart_without_map_is_unchanged(report_module):
-    """不传 low_conf_map 时图表行为与 v1.5.1 一致（无标记、无脚注）。"""
+    """不传 low_conf_map 时图表行为与 一致（无标记、无脚注）。"""
     stats = _data_with_lc(LC_MAP)["model_stats"]
     chart = report_module.build_model_cost_chart_md(stats)
     assert "⚠" not in chart
@@ -216,7 +216,7 @@ def test_cost_chart_without_map_is_unchanged(report_module):
 
 
 # ---------------------------------------------------------------------------
-# v1.7.0 · A2 机读偏差方向（low_confidence_bias → ⚠↑ / ⚠↓）
+# A2 机读偏差方向（low_confidence_bias → ⚠↑ / ⚠↓）
 # ---------------------------------------------------------------------------
 
 BIAS_MAP = {"hy4-preview": "over", "glm-5.3-flash": "over", "deepseek-v4.1-flash": "under"}
@@ -237,7 +237,7 @@ def test_pricing_json_has_low_confidence_bias_section():
     from pathlib import Path
     p = Path(__file__).resolve().parent.parent / "scripts" / "pricing.json"
     data = json.loads(p.read_text(encoding="utf-8"))
-    assert "low_confidence_bias" in data, "pricing.json 缺少 low_confidence_bias 段（v1.7.0 A2）"
+    assert "low_confidence_bias" in data, "pricing.json 缺少 low_confidence_bias 段"
     bias = data["low_confidence_bias"]
     # 与 low_confidence 同键（除 _comment 外）
     lc_keys = {k for k in data["low_confidence"] if not k.startswith("_")}
@@ -274,7 +274,7 @@ def test_bias_arrow_in_cost_chart(report_module):
 @allure.feature("成本置信度")
 @allure.story("偏差方向")
 def test_under_bias_renders_down_arrow(report_module):
-    """A2：低估模型命中 ⚠↓（deepseek-v4.1-flash 峰谷低估）。"""
+    """A2：低估模型命中 ⚠↓（deepseek--flash 峰谷低估）。"""
     data = _data_with_bias({"deepseek-v4.1-flash": "峰谷计价，静态价表低估"}, BIAS_MAP)
     data["model_stats"] = [
         {"model": "deepseek-v4.1-flash", "calls": 32, "effective_tokens": 30000,
@@ -292,16 +292,16 @@ def test_no_bias_map_falls_back_to_plain_warn(report_module):
     """A2 零回归：未提供 bias 映射时，图表行内退回纯 ⚠（不画箭头）。"""
     stats = _data_with_lc(LC_MAP)["model_stats"]
     chart = report_module.build_model_cost_chart_md(stats, low_conf_map=LC_MAP)
-    # 行首标记仍是纯 ⚠（无方向箭头），与 v1.6.2 行为一致
+    # 行首标记仍是纯 ⚠（无方向箭头），与 行为一致
     assert "⚠ hy4-preview" in chart
     assert "⚠ glm-5.3-flash" in chart
     assert "⚠↑ " not in chart and "⚠↓ " not in chart, "无 bias 映射时行内不应出现方向箭头"
-    # 但低置信度脚注本身仍应出现（那是 v1.5.2 的既有行为）
+    # 但低置信度脚注本身仍应出现（那是 的既有行为）
     assert "低置信度估算" in chart
 
 
 # ---------------------------------------------------------------------------
-# v1.7.0 · A3 低置信度最贵模型高位告警
+# A3 低置信度最贵模型高位告警
 # ---------------------------------------------------------------------------
 
 @allure.feature("成本置信度")
@@ -377,7 +377,7 @@ def test_no_high_alert_when_low_conf_is_cheap_but_meaningful(report_module):
 
 
 # ---------------------------------------------------------------------------
-# v1.7.0 · A1 省钱杠杆过滤低置信度模型
+# A1 省钱杠杆过滤低置信度模型
 # ---------------------------------------------------------------------------
 
 @allure.feature("成本置信度")

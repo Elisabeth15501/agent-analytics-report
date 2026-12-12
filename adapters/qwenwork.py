@@ -55,7 +55,7 @@ trace / session schema，复用同一套聚合与报告渲染逻辑，无需 Wor
         qwen3.8-flash(0.8/2.7)
       kimi-k3.1-pro(13/68) / ling-3.1-flash(0/0 限免)
       + 同名复用的 glm-5.3 / glm-5.3-flash / minimax-m3.1-flash /
-        deepseek-v4.1-flash / deepseek-v4-pro / step-5-preview
+        deepseek--flash / deepseek-v4-pro / step-5-preview
   ⚠️ 千问办公平台内按**积分倍率**计费（客户端 0.1x~2.4x），与直连 API ¥ 刊例价
      是两套正交口径：本表 ¥ 金额是「按同款模型直连单价估算的 token 价值」，
      非订阅真实支出；且 token 多为字符估算（见上方），成本属 L2 估算级。
@@ -356,7 +356,7 @@ def _iter_lines(path):
 
 
 def _read_jsonl_lines(path, stats=None, strict=False):
-    """逐行读取 JSONL；坏行计入 stats["parse_failures"]（P2-2）。
+    """逐行读取 JSONL；坏行计入 stats["parse_failures"]。
 
     默认跳过坏行（保持原容错语义），strict=True 时改为抛 ValueError 硬失败。
     """

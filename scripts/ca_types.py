@@ -1,9 +1,9 @@
-"""ca_types.py — main() 拆分后的跨步骤数据类型（批次 1）。
+"""ca_types.py — main() 拆分后的跨步骤数据类型。
 
 本模块只定义 4 个 dataclass，零依赖（仅标准库 dataclasses），不 import
 ca_core / ca_sources / 门面，故不会改变现有导入图，也不影响任何测试。
 
-用途（供后续批次 2–6 使用）：
+用途（供 main 各步骤使用）：
   - Window              : ③ resolve_period_window 的返回载体（含 ⑥ meta_days）
   - CollectionBundle    : ⑤ collect_from_source 的返回载体，替代原 9 个局部变量 + 2 个共享状态
   - Totals              : ⑨ compute_totals 的返回载体（token / 成本 / 活跃天数）
@@ -60,7 +60,7 @@ class Totals:
     total_output_cost: float
     total_effective_cost: float
     active_days: list         # sorted
-    # P1-2：仅 claude-code 源产出（官方倍率口径）；默认值保证旧调用方零改动
+    # 仅 claude-code 源产出（官方倍率口径）；默认值保证旧调用方零改动
     total_billing_equivalent_cost: float = 0.0
 
 

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""L1/L3 · 百度搭子（DuMate）专用 reader 测试（2026-11-25 重写）
+"""L1/L3 · 百度搭子（DuMate）专用 reader 测试
 
 实证基线：
   百度搭子真实数据在 %APPDATA%/qianfan-desktop-app/qianfan_desk_xdg/<hash>/

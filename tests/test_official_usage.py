@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""F17 · 官方用量导出适配器（adapters/official_usage.py）测试。
+"""官方用量导出适配器（adapters/official_usage.py）测试。
 
 覆盖三层：
   1. xlsx 解析层（纯标准库实现）：明文串 / 共享字符串 / inlineStr / 日期序列值
@@ -154,7 +154,7 @@ def _new_rows():
 # 1. xlsx 解析层
 # ──────────────────────────────────────────────────────────────
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("xlsx 解析")
 @allure.title("明文单元格解析（官方导出实际形态）")
 def test_read_sheet_plain_strings(tmp_path):
@@ -165,7 +165,7 @@ def test_read_sheet_plain_strings(tmp_path):
     assert rows[2][1] == "43.40"
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("xlsx 解析")
 @allure.title("缺失单元格补空串（图像模型客户端为空）")
 def test_read_sheet_missing_cell_padded(tmp_path):
@@ -177,7 +177,7 @@ def test_read_sheet_missing_cell_padded(tmp_path):
     assert got[3][3] == ""
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("xlsx 解析")
 @allure.title("共享字符串（t=s）与 inlineStr 均可解析")
 def test_read_sheet_shared_and_inline(tmp_path):
@@ -190,7 +190,7 @@ def test_read_sheet_shared_and_inline(tmp_path):
     assert rows[1][1] == "inline-value"
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("xlsx 解析")
 @allure.title("日期序列值按样式还原为 YYYY-MM-DD HH:MM:SS")
 def test_read_sheet_date_serial(tmp_path):
@@ -202,7 +202,7 @@ def test_read_sheet_date_serial(tmp_path):
     assert rows[1][0].startswith("2026-08-29 12:00")
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("xlsx 解析")
 @allure.title("损坏 / 非 xlsx 文件抛 OfficialUsageError")
 def test_read_sheet_bad_file(tmp_path):
@@ -212,7 +212,7 @@ def test_read_sheet_bad_file(tmp_path):
         read_sheet(bad)
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("xlsx 解析")
 @allure.title("指定不存在的工作表名抛 OfficialUsageError")
 def test_read_sheet_unknown_sheet(tmp_path):
@@ -225,7 +225,7 @@ def test_read_sheet_unknown_sheet(tmp_path):
 # 2. 表头映射层（按名字，不认列位）
 # ──────────────────────────────────────────────────────────────
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("表头映射")
 @allure.title("新版 6 列表头：模型取自「模型」列而非新增的 User Prompt 列")
 def test_new_format_model_not_prompt(tmp_path):
@@ -238,7 +238,7 @@ def test_new_format_model_not_prompt(tmp_path):
     assert meta["columns"]["prompt"] == 2
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("表头映射")
 @allure.title("旧版 5 列同样正确（向后兼容）")
 def test_old_format_columns(tmp_path):
@@ -250,7 +250,7 @@ def test_old_format_columns(tmp_path):
                                           "hunyuan-image-alpha", "glm-5.3-flash"]
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("表头映射")
 @allure.title("表头大小写 / 空格不敏感，英文别名可用")
 def test_map_headers_aliases():
@@ -262,7 +262,7 @@ def test_map_headers_aliases():
     assert idx["time"] == 4
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("表头映射")
 @allure.title("缺必需列（模型 / 积分 / 时间）抛错并列出缺失项")
 def test_missing_required_column(tmp_path):
@@ -271,7 +271,7 @@ def test_missing_required_column(tmp_path):
         load_official_usage(p)
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("字段解析")
 @allure.title("积分空值/非数字 → 0.0；时间多种格式归一")
 def test_parse_credits_and_timestamp():
@@ -288,7 +288,7 @@ def test_parse_credits_and_timestamp():
 # 3. 聚合与免费判定
 # ──────────────────────────────────────────────────────────────
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("聚合")
 @allure.title("积分=0 判为免费请求，聚合与总额正确")
 def test_collect_aggregation(tmp_path):
@@ -302,7 +302,7 @@ def test_collect_aggregation(tmp_path):
     assert top["name"] == "hy4-preview" and top["credits"] == 43.4
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("聚合")
 @allure.title("空客户端归入 (空)（图像模型官方不标客户端）")
 def test_empty_client_group(tmp_path):
@@ -313,7 +313,7 @@ def test_empty_client_group(tmp_path):
     assert "WorkBuddy" in names
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("聚合")
 @allure.title("按北京日期过滤窗口（含端点）")
 def test_date_filter(tmp_path):
@@ -323,7 +323,7 @@ def test_date_filter(tmp_path):
     assert d["by_model"][0]["name"] == "glm-5.3-flash"
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("聚合")
 @allure.title("模型名为空的行被跳过并计数")
 def test_skip_empty_model(tmp_path):
@@ -346,7 +346,7 @@ def _official_stub(rows):
                        "credits": round(sum(c for _, _, c in rows), 2)}}
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("双源对账")
 @allure.title("官方有 / trace 无 → 判为 trace 盲区并汇总漏记积分")
 def test_reconcile_missing_in_trace():
@@ -359,7 +359,7 @@ def test_reconcile_missing_in_trace():
     assert rec["ratio"] == round(12 / 26, 1)  # 12 generation / 26 请求
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("双源对账")
 @allure.title("trace 有 / 官方无 → 判为本地/免费/路由，不算漏记")
 def test_reconcile_trace_only():
@@ -371,7 +371,7 @@ def test_reconcile_trace_only():
     assert rec["missing_in_trace"] == []
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("双源对账")
 @allure.title("display_merge 归拢：官方侧变体名合并到基础名并保留 variants")
 def test_collapse_display_aliases_merges_variants():
@@ -389,7 +389,7 @@ def test_collapse_display_aliases_merges_variants():
     assert all(v["variants"] == [] for v in plain.values())
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("双源对账")
 @allure.title("回归：官方 hy3-x 不被误判为 trace 盲区（2026-08-13~09-12 实测 410.95 积分虚报）")
 def test_reconcile_display_alias_no_false_blindspot():
@@ -412,7 +412,7 @@ def test_reconcile_display_alias_no_false_blindspot():
     assert set(m["model"] for m in bad["missing_in_trace"]) >= {"hy3-x", "hy4-preview-x"}
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("双源对账")
 @allure.title("变体归拢不得剥离 custom-local: 前缀（保留自建/外部来源可辨识性）")
 def test_reconcile_alias_keeps_custom_local_prefix():
@@ -439,7 +439,7 @@ def _run_collect(args, home, extra_env=None):
                           encoding="utf-8", errors="replace")
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("CLI 端到端")
 @allure.title("--import-official 端到端：写入 official_usage / reconciliation，cost_source=official")
 def test_cli_import_official(tmp_path):
@@ -461,7 +461,7 @@ def test_cli_import_official(tmp_path):
     assert p.exists()
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("CLI 端到端")
 @allure.title("非 workbuddy 源 + --import-official → 退出码 2")
 def test_cli_import_official_with_codex(tmp_path):
@@ -473,7 +473,7 @@ def test_cli_import_official_with_codex(tmp_path):
     assert "仅支持 --source workbuddy" in (r.stderr or "")
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("CLI 端到端")
 @allure.title("导入失败（文件不存在）→ 退出码 2 且报错可读")
 def test_cli_import_missing_file(tmp_path):
@@ -484,7 +484,7 @@ def test_cli_import_missing_file(tmp_path):
     assert "导入失败" in (r.stderr or "")
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("零回归")
 @allure.title("不传 --import-official：无 official_usage 键，cost_source 保持 estimate")
 def test_cli_zero_regression(tmp_path):
@@ -548,7 +548,7 @@ def _report_data_with_official():
     }
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("报告渲染")
 @allure.title("L1：横幅显示官方真值，§3.5 双源对账渲染（MD + HTML）")
 def test_report_l1_rendering(report_module):
@@ -566,7 +566,7 @@ def test_report_l1_rendering(report_module):
     assert "调用次数·generation 粒度" in html
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("报告渲染")
 @allure.title("§3.5 标出被归并的收费版变体（hy3 含 hy3-x），不显示为独立盲区")
 def test_report_reconciliation_shows_merged_variants(report_module):
@@ -584,7 +584,7 @@ def test_report_reconciliation_shows_merged_variants(report_module):
     assert "hy3（含 hy3-x）" in html
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("报告渲染")
 @allure.title("L2：无官方导出时不渲染 §3.5，横幅仍为估算警告（零回归）")
 def test_report_l2_no_reconciliation(report_module):
@@ -600,7 +600,7 @@ def test_report_l2_no_reconciliation(report_module):
     assert "请勿据此做预算或账单对账" in md
 
 
-@allure.feature("F17 官方导出")
+@allure.feature("官方导出")
 @allure.story("报告渲染")
 @allure.title("cost_source=official 但缺 official_usage 数据时回落 L2（防御脏数据）")
 def test_report_l1_flag_without_data_falls_back(report_module):

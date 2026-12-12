@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""阶段 1 / P0：通用适配器验收 A1–A14。
+"""通用适配器验收。
 
 所有 fixture 由 tmp_path + 环境变量隔离，绝不读用户真实目录。
 """
@@ -293,7 +293,7 @@ def test_sqlite_lock_degrades_verbosely(tmp_path, capsys):
         con.close()
 
 
-# ── 端到端验收 A1–A7 ───────────────────────────────────────────────────────
+# ── 端到端验收 端到端验收 ───────────────────────────────────────────────────────
 
 @pytest.fixture
 def generic_cli_data(tmp_path, gen_home):
@@ -332,7 +332,7 @@ def test_meta_flags_and_forced_tokens_only(tmp_path, generic_cli_data):
 
 
 @allure.feature("通用适配器")
-@allure.title("A1–A5 报告零金额 / 无补价块 / 用量速览 / 三列表头")
+@allure.title("报告零金额 / 无补价块 / 用量速览 / 三列表头")
 def test_report_zero_cost(tmp_path, generic_cli_data):
     _proc, data, _home = generic_cli_data
     proc, md = _report(tmp_path, data, "markdown")
@@ -347,7 +347,7 @@ def test_report_zero_cost(tmp_path, generic_cli_data):
 
 
 @allure.feature("通用适配器")
-@allure.title("A11/A13 分层摘要可追溯，中文 L4 偏差提示落在报告")
+@allure.title("分层摘要可追溯，中文 L4 偏差提示落在报告")
 def test_layer_summary_in_report(tmp_path, generic_cli_data):
     _proc, data, _home = generic_cli_data
     sources = {t["tokens_source"] for t in data["traces"]}

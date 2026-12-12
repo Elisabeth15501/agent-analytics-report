@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""P3-3 回归：LOW_CONFIDENCE 模块级值绑定不跟随 monkeypatch（non-假绿）。
+"""LOW_CONFIDENCE 回归： 模块级值绑定不跟随 monkeypatch（non-假绿）。
 
-背景（批次6 兼容排查 §4.3）：
+背景（兼容排查 §4.3）：
   - ca_billing.py 原用 `from ca_core import LOW_CONFIDENCE` 值绑定，
     patch `ca_core.LOW_CONFIDENCE` 后展示字段 `meta["low_confidence"]` 不跟随；
   - 行为判定走 `ca_core.low_confidence_reason()`（函数内引用，本就跟随）。
@@ -25,7 +25,7 @@ import ca_core  # noqa: E402
 from ca_billing import decorate_pricing_meta  # noqa: E402
 
 
-@allure.feature("计费透明度（P3-3）")
+@allure.feature("计费透明度")
 @allure.story("LOW_CONFIDENCE 绑定一致性")
 class TestLowConfidenceBinding:
 

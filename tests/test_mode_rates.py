@@ -2,7 +2,7 @@
 """L0 · 档位维度（快速 / 均衡 / 极致）— pytest + Allure 双可视化。
 
 业务背景：WorkBuddy 把原单一 auto 路由器拆为三档（快速 / 均衡 / 极致），trace 中以
-路由别名 fast-model / balanced-model / extreme-model 出现。本测试覆盖 v1.3.0：
+路由别名 fast-model / balanced-model / extreme-model 出现。本测试覆盖 ：
   - 档位别名被识别为独立通道 "tier"，极端档 extreme-model 归一为配置缓存 id deep-model
   - pricing.json 的 mode_rates 被正确加载为 ¥ 估算单价，且官方配置缓存倍率覆盖 multiplier
   - 三档各自独立成行、档位行标记 is_router=True（未解析具体模型）

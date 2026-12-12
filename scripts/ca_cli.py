@@ -1,9 +1,9 @@
 """ca_cli.py — CLI 边界：参数、日期、分类器构造与出站确认门禁（main() 拆分）。
 
-批次 2 收纳（自门面原样搬入，语义不变）：
+自 main 局部函数抽出（自门面原样搬入，语义不变）：
   - build_task_classifier_with_consent : 按 --task-classifier + ACK 门禁构造分类器
 
-批次 6 收纳（阶段 II，main 切 20 行流水线；逐字自门面抽取，语义/文案不变）：
+主流程切流后自门面逐字抽取（语义与文案不变）：
   - build_parser                       : ① 参数定义 + parse_args
   - validate_args                      : ② auto 探测闸门 + import-official 兼容 + tokens-only 锁定
   - resolve_period_window              : ③⑥ 日期窗口 + 显式参数提示 + meta_days
@@ -23,7 +23,7 @@ from ca_core import PERIOD_DAYS, resolve_date_range
 from ca_types import Window
 
 
-# ── 批次 6：CLI 边界三函数 ─────────────────────────────────────
+# ── CLI 边界三函数 ─────────────────────────────────────
 
 def build_parser():
     parser = argparse.ArgumentParser(description="WorkBuddy Agent 使用数据采集器")
@@ -77,7 +77,7 @@ def build_parser():
         ],
         default="auto",
         help="数据源：workbuddy=默认（WorkBuddy traces/workbuddy.db/usage-log），"
-        "claude-code=读取 ~/.claude/projects/ 下的 Claude Code 会话 JSONL（P2-1 适配器 MVP）。"
+        "claude-code=读取 ~/.claude/projects/ 下的 Claude Code 会话 JSONL。"
         "claude-code 模式无需 WorkBuddy 环境，成本按 pricing.json 中 Claude 模型估算价计算。"
         "codex=读取 ~/.codex/sessions/ 下的 OpenAI Codex CLI rollout JSONL，"
         "无需 WorkBuddy 环境，成本按 pricing.json 中 OpenAI 模型估算价计算。"
@@ -158,7 +158,7 @@ def build_parser():
 
 
 def validate_args(args):
-    # ── 阶段 2（P0）：auto 探测与互斥选择 ──
+    # ── 阶段 2：auto 探测与互斥选择 ──
     # 兼容闸门：--import-official 历来只支持 workbuddy，旧脚本常省略 --source
     # （靠历史默认值 workbuddy）。默认改为 auto 后若让探测把它判成 generic，
     # 老命令会直接 exit 2 —— 属于用户功能退化，故先把这类调用锚回 workbuddy。
@@ -166,8 +166,8 @@ def validate_args(args):
     if args.import_official and args.source == "auto":
         args.source = "workbuddy"
     # 探测结果就地写回 args.source：后续所有分支与统计只看具体源名，
-    # 批次 5 搬 collect_from_source 时可原样搬走分发链，不必搬探测逻辑。
-    # 显式 --source 在 detect_source 内直接返回，完全绕过探测（S2.5）。
+    # 搬 collect_from_source 时可原样搬走分发链，不必搬探测逻辑。
+    # 显式 --source 在 detect_source 内直接返回，完全绕过探测。
     from ca_detect import detect_source
 
     args.source = detect_source(args.source)["source"]
@@ -249,7 +249,7 @@ def resolve_period_window(args):
 
 
 def build_task_classifier_with_consent(args, _stderr=None):
-    """按 --task-classifier 与出站确认门禁构造任务分类器（TP4 合规）。
+    """按 --task-classifier 与出站确认门禁构造任务分类器。
 
     仅当 args.task_classifier == "llm" 且显式确认（--task-classifier-llm-ack
     或环境变量 AAR_TASK_LLM_ACK=1）时，才构建会将会话派生文本外传的 LLM 分类器；

@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
 """A3 回归：ca_core 导入期不读取 ~/.workbuddy/models.json（懒加载）。
 
-clawscan / skillspector 的 SDI-1 关注点：在生成 WorkBuddy / Claude / Codex 等
+安全扫描器的越权读取关注点：在生成 WorkBuddy / Claude / Codex 等
 其它产品报告时，不应越权读取用户模型配置。修复后 discover_custom_models() 仅在
 涉及自建模型（custom_local）时由聚合层按需触发。
 """

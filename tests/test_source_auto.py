@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""阶段 2 / P0：auto 探测与默认切换验收 B1–B8。
+"""auto 探测与默认切换验收 边界例。
 
 探测函数通过 roots/env 注入 tmp_path，绝不读用户真实目录。
 """
@@ -137,7 +137,7 @@ def test_host_exclusive(tmp_path, capsys):
     assert "auto 由宿主驱动" in err
 
 
-# ── H1–H6：宿主感知（2026-11-28）─────────────────────────────────────────
+# ── 宿主感知：宿主感知─────────────────────────────────────────
 # 信号优先级 skill 路径 > env；只提升已命中的源；无信号时固定优先级完全不变。
 
 def _host_decision(tmp, root_hint, names, env_extra=None):

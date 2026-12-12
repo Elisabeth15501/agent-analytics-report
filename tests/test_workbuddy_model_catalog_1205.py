@@ -41,7 +41,7 @@ class TestNewModels:
         assert _PRICING["models"]["minimax-m4"]["cache_hit_input"] == 0.3
         assert "minimax_m4_1203" in _PRICING["_sources"]
 
-    @allure.title("新增模型在 custom-local 通道同样按标准价（P1-3 职责边界）")
+    @allure.title("新增模型在 custom-local 通道同样按标准价")
     def test_new_models_custom_local_same_price(self):
         for m, pair in (("glm-5.4", (8.0, 28.0)), ("minimax-m4", (5.0, 20.0))):
             assert price_of(m, channel="custom-local") == pair, m

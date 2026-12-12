@@ -25,7 +25,7 @@ Codex CLI JSONL 行格式（每行一个事件，append-only，按日期分目�
   - 模型名从 session_meta.payload.model / turn_context.payload.model / response_item
     消息的 model 字段抓取（不同版本位置不一），按文件扫描顺序取最近一次已知值。
   - 跨版本兼容：事件类型字段可能是 `type`（新）或 `item_type`（旧）；reasoning token
-    字段可能是 `reasoning_output_tokens`（v0.131+）或 `reasoning_tokens`（旧）。
+    字段可能是 `reasoning_output_tokens`（+）或 `reasoning_tokens`（旧）。
 
 ⚠️ MVP 限制：
   - reasoninig token 成本未单独计入（与 Claude Code 一致：total_cost 仅按
@@ -114,7 +114,7 @@ def resolve_codex_sessions_root():
 
 
 def _iter_jsonl_files(sessions_root, start_date=None, end_date=None):
-    """只枚举 Codex 官方落盘布局 sessions/YYYY/MM/DD/rollout-*.jsonl（P2-1）。
+    """只枚举 Codex 官方落盘布局 sessions/YYYY/MM/DD/rollout-*.jsonl。
 
     archived_sessions/、临时目录、非 rollout 命名的 jsonl 一律不读；符号链接
     （或 junction）指向 sessions 根之外的一律拒绝：resolve() 后必须仍在 root 内。
@@ -365,7 +365,7 @@ def _emit_trace(traces, session_id, cwd, ts, model, usage, start_date, end_date)
     bare = normalize_model(model) if model else _UNKNOWN_MODEL
     model_key = f"{CODEX_CHANNEL}:{bare}"
     pricing_model = resolve_model(bare)
-    # v1.7.1：传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
+    # 传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
     _when = call_time_of(ts, date)
     ip, op = price_of(model_key, **_when)
     if ip is not None and op is not None:
@@ -435,7 +435,7 @@ def _session_in_window(meta, file_traces, start_date, end_date):
 
     越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
     合并 collector（collect_codex）与分表 collector（collect_codex_sessions）
-    共用此判断，避免两者隐私口径漂移（SDI-4 修复点）。
+    共用此判断，避免两者隐私口径漂移。
     """
     cd = meta.get("created_date") or ""
     return (bool(cd) and start_date <= cd <= end_date) or bool(file_traces)
@@ -467,7 +467,7 @@ def collect_codex(start_date, end_date, sessions_root=None):
 
     隐私边界与 collect_codex_sessions 完全一致：越窗会话（无窗内 trace 且
     created_date 不在窗口内）整体跳过，不进 traces 也不进 sessions 元数据
-    （SDI-1 / SDI-4 修复点：合并 collector 原先漏做窗口过滤）。
+    合并 collector 与分表 collector 必须同做窗口过滤，避免越窗会话进入报告。
     """
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     traces = []

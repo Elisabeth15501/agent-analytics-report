@@ -266,7 +266,7 @@ def test_html_tokens_only_hides_cost(report_module):
 @allure.story("零回归")
 @allure.title("历史 JSON 无 cost_mode 字段 → 仍按 priced 渲染")
 def test_absent_cost_mode_defaults_priced(report_module):
-    d = _base_data()          # 不带 cost_mode，模拟 v1.7.x 之前采集的数据
+    d = _base_data()          # 不带 cost_mode，模拟 .x 之前采集的数据
     md = report_module.generate_markdown_report(d)
     assert "## 三、模型使用与成本对比" in md
     assert "## 四、成本深度分析（每会话 / 异常 / 省钱）" in md

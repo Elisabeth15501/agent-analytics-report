@@ -21,7 +21,7 @@ from datetime import datetime, timezone, timedelta
 from pathlib import Path
 
 # 采集模块同目录（scripts/）。用受保护导入让 IDE/linter 视为静态依赖，
-# 避免「动态 import」被静态安全扫描器误判为工具投毒面（TP4 误报）。
+# 避免「动态 import」被静态安全扫描器误判为工具投毒面（ 误报）。
 # 实际行为不变：仅当无 data_file（走实时采集分支）时才会用到它。
 sys.path.insert(0, str(Path(__file__).resolve().parent))
 try:

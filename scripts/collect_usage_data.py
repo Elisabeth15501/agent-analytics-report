@@ -165,7 +165,7 @@ import ca_sources
 import ca_sessions
 import ca_aggregate
 
-# 批次2 re-export：函数已搬入新模块，门面保留旧名字供 CLI/main/测试访问
+#  re-export：函数已搬入新模块，门面保留旧名字供 CLI/main/测试访问
 from ca_billing import (
     _decide_cost_mode,
     fetch_remote_pricing,
@@ -182,7 +182,7 @@ from ca_cli import (
     resolve_period_window,
     build_task_classifier_with_consent,
 )
-# 批次5 re-export：采集层已搬入 ca_collect，门面保留旧名字供 main/测试访问
+#  re-export：采集层已搬入 ca_collect，门面保留旧名字供 main/测试访问
 from ca_collect import collect_from_source, collect_workbuddy_bundle
 from ca_analytics import (
     estimate_request_count,

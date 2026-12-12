@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2-2 · fetch_pricing 定价自动更新测试
+""" · fetch_pricing 定价自动更新测试
 
 覆盖：
   - validate_entries：schema 非法 / 负数 / 非数字 / 超上限拒绝；same 跳过；

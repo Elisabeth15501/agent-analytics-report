@@ -1,9 +1,9 @@
-"""ca_analytics.py — 统计、组装与聚合（main() 拆分 · 批次 2 建立，批次 3 扩充）。
+"""ca_analytics.py — 统计、组装与聚合（main() 拆分 ·  建立， 扩充）。
 
-批次 2 收纳（自 main 局部函数原样抽出，语义不变）：
+自 main 局部函数抽出（自 main 局部函数原样抽出，语义不变）：
   - estimate_request_count : 请求数反推（原 _parse_started_at + _cluster_requests）
 
-批次 3 收纳（自 main 内联代码块抽出，语义不变；阶段 I 仅建新、main 不调用）：
+自 main 内联代码块抽出（自 main 内联代码块抽出，语义不变；待 main 切流后启用）：
   - build_result_skeleton       : ⑥⑦⑧ result 骨架 + tokens_source 标记
   - compute_totals              : ⑨ token/成本/积分/活跃天数汇总
   - compute_transparency_counts : ⑪ 未知模型/档位/失败调用 + 缓存率
@@ -12,7 +12,7 @@
   - attach_aggregates           : ⑭ 5 类聚合
   - enrich_analysis             : ⑳ session_stats / savings(L2保护) / daily / 异常
 
-阶段 II（批次 6）main 切流后这些函数才会被调用；golden diff 在那时做一次性验证。
+主流程切流后main 切流后这些函数才会被调用；golden diff 在那时做一次性验证。
 """
 
 from datetime import datetime, timedelta, timezone
@@ -35,7 +35,7 @@ from ca_aggregate import (
 from ca_types import Totals, TransparencyCounts
 
 
-# ── 批次 2：请求数反推 ───────────────────────────────────────────
+# ── 请求数反推 ───────────────────────────────────────────
 
 def _parse_started_at(v):
     """started_at 在多层数据源里格式不统一：WorkBuddy trace 是 Unix 毫秒时间戳，
@@ -87,7 +87,7 @@ def estimate_request_count(traces, gap_min=15):
     return _cluster_requests(traces, gap_min)
 
 
-# ── 批次 3：统计组装 ─────────────────────────────────────────────
+# ── 统计组装 ─────────────────────────────────────────────
 
 def build_result_skeleton(args, window, bundle):
     """⑥⑦⑧：组装 result 骨架（meta + 原始采集数据），含 qwenwork token 口径标记。"""
@@ -123,7 +123,7 @@ def build_result_skeleton(args, window, bundle):
         "task_types": bundle.task_types,
     }
     # token 口径标记：qwenwork 连 token 都是字符估算；generic 为双 reader 保守兜底，
-    # 两者都显式落 meta 位（与门面 main 内联段一致，批次6 切流前对齐）。
+    # 两者都显式落 meta 位（与门面 main 内联段一致，切流前对齐）。
     if args.source in ("qwenwork", "generic"):
         result["meta"]["tokens_source"] = "estimated"
     return result
@@ -148,7 +148,7 @@ def compute_totals(bundle):
         total_output_cost=sum(t["output_cost"] for t in traces),
         total_effective_cost=round(sum(t.get("effective_cost", 0.0) for t in traces), 2),
         active_days=sorted(active_days),
-        # P1-2：Claude 官方倍率口径；其他源 trace 无该字段 → 自然为 0 且不落报告
+        # Claude 官方倍率口径；其他源 trace 无该字段 → 自然为 0 且不落报告
         total_billing_equivalent_cost=round(
             sum(t.get("billing_equivalent_cost", 0.0) for t in traces), 2
         ),
@@ -220,7 +220,7 @@ def build_summary(result, bundle, totals, req_count, counts):
         "estimated_request_count": req_count,
         "request_estimate_gap_minutes": 15,
     }
-    # P1-2：只有 claude-code 源产出此字段，其他源不写——避免历史报告 JSON 漂移。
+    # 只有 claude-code 源产出此字段，其他源不写——避免历史报告 JSON 漂移。
     if any("billing_equivalent_cost" in t for t in bundle.traces):
         result["summary"]["total_billing_equivalent_cost"] = (
             totals.total_billing_equivalent_cost

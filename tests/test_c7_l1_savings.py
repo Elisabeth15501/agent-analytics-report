@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""C7 · L1 模式下 §4.4 省钱建议改用官方真实积分，且不再渲染低置信度标记。
+"""L1 模式下 §4.4 省钱建议改用官方真实积分，且不再渲染低置信度标记。
 
 覆盖：
   - build_savings_insights_from_official 用官方 by_model 真实积分作为成本基准（而非 trace 估算）
@@ -95,7 +95,7 @@ def _l1_savings_items():
 
 # ── 逻辑层：build_savings_insights_from_official ──────────────────────────────
 
-@allure.feature("C7 · L1 真值省钱")
+@allure.feature("L1 真值省钱")
 @allure.story("成本基准")
 def test_l1_savings_uses_real_credits(collector_module):
     """L1 省钱建议的成本基准必须是官方真实积分，而非 trace 估算。"""
@@ -110,7 +110,7 @@ def test_l1_savings_uses_real_credits(collector_module):
     assert si["total_estimated_monthly_save"] > 0
 
 
-@allure.feature("C7 · L1 真值省钱")
+@allure.feature("L1 真值省钱")
 @allure.story("低置信度不过滤")
 def test_l1_skips_low_confidence_filter(collector_module, monkeypatch):
     """L1 真值模式跳过低置信度过滤：官方积分已是真值，折扣/时段模型「迁走」建议不会误导。"""
@@ -130,10 +130,10 @@ def test_l1_skips_low_confidence_filter(collector_module, monkeypatch):
         [{"model": "glm-5.2", "effective_cost": 100.0, "configured": True, "is_router": False}],
         low_confidence_filter=True)
     assert "glm-5.2" not in json.dumps(l2, ensure_ascii=False), \
-        "L2 默认仍应过滤低置信度（v1.7.0 · A1 回归保障）"
+        "L2 默认仍应过滤低置信度（回归保障）"
 
 
-@allure.feature("C7 · L1 真值省钱")
+@allure.feature("L1 真值省钱")
 @allure.story("变体归并")
 def test_l1_collapse_display_aliases(collector_module):
     """L1 按 DISPLAY_MERGE 归并变体（glm-5.2-x → glm-5.2），与 §3.5 对账口径一致。"""
@@ -146,7 +146,7 @@ def test_l1_collapse_display_aliases(collector_module):
     assert not any(i["model"] == "glm-5.2-x" for i in items), "变体名不应单独成行"
 
 
-@allure.feature("C7 · L1 真值省钱")
+@allure.feature("L1 真值省钱")
 @allure.story("默认 L2 仍过滤（回归）")
 def test_l2_default_still_filters(collector_module):
     """回归保障：未指定官方积分时，build_savings_insights 默认仍过滤低置信度（A1 行为不变）。"""
@@ -162,10 +162,10 @@ def test_l2_default_still_filters(collector_module):
 
 # ── 渲染层：§4.4 低置信度标记在 L1 下隐藏 ────────────────────────────────────
 
-@allure.feature("C7 · L1 真值省钱")
+@allure.feature("L1 真值省钱")
 @allure.story("§4.4 渲染")
 def test_l2_section44_shows_discount_hint(report_module):
-    """L2（估算）模式：§4.4 顶部仍提示折扣/时段模型（低置信度标记，v1.7.0 · A1）。"""
+    """L2（估算）模式：§4.4 顶部仍提示折扣/时段模型（低置信度标记，A1）。"""
     data = _with_session(_base_data(low_confidence=LC_MAP))
     data["savings_insights"] = _l1_savings_items()
     out = report_module.generate_markdown_report(data)
@@ -174,7 +174,7 @@ def test_l2_section44_shows_discount_hint(report_module):
     assert "官方用量导出（成本真值 L1）" not in out
 
 
-@allure.feature("C7 · L1 真值省钱")
+@allure.feature("L1 真值省钱")
 @allure.story("§4.4 渲染")
 def test_l1_section44_hides_discount_hint(report_module):
     """C7：L1（官方真值）模式下 §4.4 不再渲染低置信度标记（已是真值）。"""
@@ -191,7 +191,7 @@ def test_l1_section44_hides_discount_hint(report_module):
     assert "官方用量导出（成本真值 L1）" in out, "L1 引导语应体现真值口径"
 
 
-@allure.feature("C7 · L1 真值省钱")
+@allure.feature("L1 真值省钱")
 @allure.story("§4.4 渲染（HTML）")
 def test_l1_section44_html_hides_discount_hint(report_module):
     """C7：HTML 报告同样在 L1 下隐藏低置信度标记，并切换真值引导语。"""

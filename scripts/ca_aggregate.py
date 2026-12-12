@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ca_aggregate.py — 采集器子模块（从 collect_usage_data.py 拆分，2026-09-02）
+# ca_aggregate.py — 采集器子模块（从 collect_usage_data.py 拆分）
 
 import argparse
 import calendar
@@ -106,7 +106,7 @@ from ca_core import (  # 共享常量与纯函数
     ts_to_dt,
     _router_avg_unit_price,
 )
-from adapters.workbuddy import (  # P1-3：WorkBuddy 平台规则策略（带通道门控）
+from adapters.workbuddy import (  # WorkBuddy 平台规则策略（带通道门控）
     WORKBUDDY_RULE_CHANNELS,
     is_workbuddy_timed_free,
     workbuddy_glm52_multiplier,
@@ -164,7 +164,7 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
         if m == "default":
             continue
         # GLM-5.2 变体不再合并：glm-5.2-x / glm-5.2x 与 glm-5.2 各自独立成行
-        # P1-3：传 trace 通道，价格走该通道适用的价表（外部通道不继承平台活动）
+        # 传 trace 通道，价格走该通道适用的价表（外部通道不继承平台活动）
         ip, op = price_of(m, channel=t.get("channel"))
         configured = (ip is not None and op is not None)
         ch = parse_channel(m)[0]
@@ -192,7 +192,7 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
         # 避免账单口径下限免模型的 ¥0 被渲染器误判为「未配置单价」。
         # ⚠️ 用计费键 bm 而非显示键 m：合并行里只有真正落在限免期内的调用才算，
         # 否则含收费调用的合并行会被整体误标为「限时免费」。
-        # P1-3：限免计数仅 WorkBuddy 官方通道适用（custom-local / 外部源不继承平台限免）
+        # 限免计数仅 WorkBuddy 官方通道适用（custom-local / 外部源不继承平台限免）
         if is_workbuddy_timed_free(bm, t.get("date"), t.get("channel")):
             a["timed_free_calls"] = a.get("timed_free_calls", 0) + 1
         if sum_trace_cost:
@@ -211,7 +211,7 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
             if tip is not None and top is not None:
                 inp = t.get("input_tokens", 0)
                 out = t.get("output_tokens", 0)
-                # P1-3：GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道（与 §3.1 同源）
+                # GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道（与 §3.1 同源）
                 _mult = workbuddy_glm52_multiplier(bm, t.get("channel"))
                 a["input_cost"] += (inp / PER_MILLION) * tip * _mult
                 a["output_cost"] += (out / PER_MILLION) * top * _mult
@@ -226,7 +226,7 @@ def aggregate_traces_by(traces, key_field, resolve_key_fn=None, resolve_billing_
     if not sum_trace_cost:
         # 限时免费：仅入口视图需要（按入口免费判定）；账单口径已按 trace 实际成本汇总，无需再标
         for r in rows:
-            # P1-3：限时免费标记仅 WorkBuddy 官方通道（custom-local 行按标准价，不标限免）
+            # 限时免费标记仅 WorkBuddy 官方通道（custom-local 行按标准价，不标限免）
             if (r["calls"] > 0 and r["free_calls"] == r["calls"]
                     and r["channel"] in WORKBUDDY_RULE_CHANNELS
                     and normalize_model(r["model"]) in TIMED_FREE):
@@ -504,7 +504,7 @@ def _detect_daily_anomalies(series, is_cost):
 def _detect_session_anomalies(session_stats, metric):
     """会话级异常。metric='cost' 用 effective_cost；metric='tokens' 用 effective_tokens。
 
-    P0-1：分位数 / 筛选 / 展示三者同口径（均为 effective_tokens）。此前分位数与筛选
+    分位数 / 筛选 / 展示三者同口径（均为 effective_tokens）。此前分位数与筛选
     误用 calls（调用次数）、展示却用 effective_tokens，会把「调用多但 token 少」的会话
     判为 token 异常、漏掉「调用少但 token 大」的会话。calls 仅作展示字段保留。
 

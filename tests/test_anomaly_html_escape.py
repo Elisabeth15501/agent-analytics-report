@@ -1,7 +1,7 @@
 """回归测试：_render_anomaly_block 必须 HTML 转义来自 trace 的动态文本
 （模型名 / 异常原因 / 日期 / 标题），防止构造的 payload（如 <script>）在报告打开时执行。
 
-对应 ClawHub T09 / Tencent AI-Infra-Guard (aig-skill-scan) 在 v1.9.10 抓出的
+对应 ClawHub 安全扫描抓出的
 "Unescaped model metadata enters executable HTML" HTML 注入面。
 """
 import os

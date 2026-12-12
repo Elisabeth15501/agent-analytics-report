@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P2-3 · 任务分类增强测试
+""" · 任务分类增强测试
 
 覆盖：
   - 词边界：fix 不再误命中 prefix / fixture；bugfix 连写可命中
@@ -148,7 +148,7 @@ def test_custom_rules_override(tmp_path):
     assert score_task_types("做一个像素游戏", types=types, meta=meta)["top"] == "游戏开发"
 
 
-# ── P0 回归：collect_task_types 必须能独立调用（v1.3.0 拆分曾漏导入致 NameError）──
+# ──  回归：collect_task_types 必须能独立调用（拆分曾漏导入致 NameError）──
 
 def test_collect_task_types_module_has_session_helpers():
     # 守护 ca_sessions 显式导入 get_session_content / get_session_artifact_fingerprint；

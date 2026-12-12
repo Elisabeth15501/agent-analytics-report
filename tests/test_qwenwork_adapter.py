@@ -722,7 +722,7 @@ def test_model_id_timeline():
     assert rows["pro"]["calls"] == 1
     # 按首次日期升序
     assert [r["model"] for r in model_id_timeline(traces)] == ["pro", "flash"]
-# ── 十三、批次2：档位 id 族（8 月老名）+ 逐 trace 选档 + 推断开关 ──────────
+# ── 十三、：档位 id 族（8 月老名）+ 逐 trace 选档 + 推断开关 ──────────
 
 @allure.feature("千问办公适配器")
 @allure.story("计价")
@@ -846,10 +846,10 @@ def test_qmodel_latest_inference_default_off(monkeypatch):
     assert resolve_entry_model("qwenwork:qmodel_latest", "2026-08-01") is None
 
 
-# ── P2-2：脏数据计数与报告披露 ──────────────────────────────────────────────
+# ── 脏数据计数与报告披露 ──────────────────────────────────────────────
 
 @allure.feature("千问办公适配器")
-@allure.story("数据完整性 · P2-2")
+@allure.story("数据完整性")
 @allure.title("坏行计数写入 meta.parse_failures；strict 模式硬失败")
 def test_parse_failures_counted_and_strict(qw_home):
     lines = [
@@ -875,7 +875,7 @@ def test_parse_failures_counted_and_strict(qw_home):
 
 
 @allure.feature("千问办公适配器")
-@allure.story("数据完整性 · P2-2")
+@allure.story("数据完整性")
 @allure.title("采集 JSON / 三格式报告顶部披露跳过条数；--strict 硬失败")
 def test_parse_failure_banner_e2e(qw_home, tmp_path):
     _write_session(qw_home, "s1", [

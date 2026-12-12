@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""AIG T09（ClawHub 安全扫描）回归：报告 HTML 中所有动态模型名必须转义。
+"""ClawHub 安全扫描回归：报告 HTML 中所有动态模型名必须转义。
 
-ClawHub 1.9.15 的 AIG `aig-skill-scan` 报 T09：
+ClawHub 1.9.15 的 ClawHub 安全扫描曾报告 HTML 注入：
 「Unescaped response-derived model names inject active content into HTML reports」。
 回源码核实：generate_report.py 的三处 HTML 渲染路径（成本章节每会话模型列表、
 省钱建议的 model / alternative / note、Token 章节任务类型）确实把动态字符串
@@ -55,7 +55,7 @@ def _data_with_evil_model():
     }
 
 
-@allure.feature("AIG T09 修复")
+@allure.feature("HTML 注入修复")
 @allure.story("HTML 输出转义")
 @allure.title("build_cost_analysis_section 成本章节不泄漏可执行模型名")
 def test_cost_section_escapes_models():
@@ -64,7 +64,7 @@ def test_cost_section_escapes_models():
     assert "&lt;script&gt;alert(1)&lt;/script&gt;" in html
 
 
-@allure.feature("AIG T09 修复")
+@allure.feature("HTML 注入修复")
 @allure.story("HTML 输出转义")
 @allure.title("省钱建议的 model / alternative / note 全部转义")
 def test_savings_insights_escapes_all_dynamic_fields():
@@ -74,7 +74,7 @@ def test_savings_insights_escapes_all_dynamic_fields():
     assert html.count("&lt;script&gt;alert(1)&lt;/script&gt;") >= 3
 
 
-@allure.feature("AIG T09 修复")
+@allure.feature("HTML 注入修复")
 @allure.story("HTML 输出转义")
 @allure.title("generate_html_report 任务类型动态串转义")
 def test_html_report_escapes_task_type():

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""P1-3 计费规则归属验收：WorkBuddy 平台规则只作用于官方通道。
+"""计费规则归属验收：WorkBuddy 平台规则只作用于官方通道。
 
 四条硬断言：
   1. custom-local:hy4flash-free 限免期内按 API 标准价（0.5/2），不归零；
@@ -29,7 +29,7 @@ from adapters.workbuddy import (
 )
 
 
-@allure.feature("计费规则归属（P1-3）")
+@allure.feature("计费规则归属")
 @allure.story("通道门控")
 class TestBillingScope:
 

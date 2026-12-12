@@ -1,7 +1,7 @@
 # -*- coding: utf-8 -*-
-"""adapters/dumate.py — 百度搭子（DuMate）专用数据源适配器（2026-11-25 重写）
+"""adapters/dumate.py — 百度搭子（DuMate）专用数据源适配器
 
-数据归属（实证，2026-11-25）
+数据归属（实证）
   百度搭子桌面客户端 qianfan-desktop-app / DuMate 的真实用量数据在：
     %APPDATA%/qianfan-desktop-app/qianfan_desk_xdg/<uid-hash>/
       data/opencode/opencode.db

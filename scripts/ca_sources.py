@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-# ca_sources.py — 采集器子模块（从 collect_usage_data.py 拆分，2026-09-02）
+# ca_sources.py — 采集器子模块（从 collect_usage_data.py 拆分）
 
 import argparse
 import calendar
@@ -105,7 +105,7 @@ from ca_core import (  # 共享常量与纯函数
     ts_to_dt,
     _router_avg_unit_price,
 )
-from adapters.workbuddy import (  # P1-3：WorkBuddy 平台规则策略（带通道门控）
+from adapters.workbuddy import (  # WorkBuddy 平台规则策略（带通道门控）
     is_workbuddy_timed_free,
     workbuddy_glm52_multiplier,
 )
@@ -315,10 +315,10 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
         elif use_router_avg:
             ip, op = router_avg_ip, router_avg_op
         elif is_workbuddy_timed_free(pricing_model, p.get("date"), channel):
-            # P1-3：限时免费仅 WorkBuddy 官方通道适用；custom-local / 外部源走标准价
+            # 限时免费仅 WorkBuddy 官方通道适用；custom-local / 外部源走标准价
             ip, op = 0.0, 0.0
         else:
-            # P1-3：显式传 channel，让 price_of 的限免门控按通道判定（外部通道不套平台活动）
+            # 显式传 channel，让 price_of 的限免门控按通道判定（外部通道不套平台活动）
             ip, op = price_of(pricing_model, channel=channel, **_when)
 
         if ip is not None and op is not None:
@@ -327,7 +327,7 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             cost = input_cost + output_cost
             eff_in = max(input_tokens - cached_tokens * (1 - CACHE_DISCOUNT), 0)
             eff_cost = (eff_in / PER_MILLION) * ip + (output_tokens / PER_MILLION) * op
-            # P1-3：GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道适用（外部通道复用标准价）
+            # GLM-5.2 夜猫子折扣仅 WorkBuddy 官方通道适用（外部通道复用标准价）
             _mult = workbuddy_glm52_multiplier(pricing_model, channel)
             cost *= _mult
             eff_cost *= _mult
@@ -352,7 +352,7 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             "output_cost": round(output_cost, 4),
             "effective_tokens": eff_tokens,
             "effective_cost": round(eff_cost, 4),
-            # P1-3：限时免费标记仅官方通道；时段规则是全通道标准计费，保持原样
+            # 限时免费标记仅官方通道；时段规则是全通道标准计费，保持原样
             "is_free": is_workbuddy_timed_free(pricing_model, p.get("date"), channel)
                        or is_scheduled_free(pricing_model, **_when),
             # 未知模型 / 档位名标记：报告据此调整文案与计价口径说明
@@ -592,7 +592,7 @@ def _find_session_jsonl(session_id, cwd):
         except (json.JSONDecodeError, OSError):
             pass
     # 3. 兜底：仅探测 PROJECTS_DIR 下已知的一级子目录（c-<cwd哈希>），不递归整棵树
-    #    ——避免 glob("**/...") 跨目录枚举无关会话工件（隐私面收敛，SDI-1）。
+    #    ——避免 glob("**/...") 跨目录枚举无关会话工件（隐私面收敛，隐私边界）。
     #    只对一级子目录做 exact-name 匹配，找到即返回，找不到返回 None（不做更深递归）。
     if PROJECTS_DIR.is_dir():
         for sub in sorted(PROJECTS_DIR.iterdir()):

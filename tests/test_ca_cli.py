@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""批次 6 测试 — main 20 行流水线 + ca_cli 三函数 + 两处漂移回归。
+"""配套测试 — main 20 行流水线 + ca_cli 三函数 + 两处漂移回归。
 
 三档：
-  * 正常例 N1–N8：参数默认值、auto 探测 bypass、兼容闸门、日期窗口、
+  * 正常例：参数默认值、auto 探测 bypass、兼容闸门、日期窗口、
     流水线调用顺序、缓存率分母隔离、generic tokens_source 标记、门面 re-export；
-  * 边界例 B1–B4：realtime、--days 覆盖、空数据端到端、dumate tokens-only；
-  * 报错例 E1–E3：3 处 exit 2 中的两处（跨源 import-official、非法日期），
+  * 边界例：realtime、--days 覆盖、空数据端到端、dumate tokens-only；
+  * 报错例 报错例：3 处 exit 2 中的两处（跨源 import-official、非法日期），
     以及官方导出导入失败沿流水线向上传播。
 
 白盒隔离：所有 detect_source / adapter 调用均 monkeypatch，绝不读用户真实数据。
@@ -79,7 +79,7 @@ def _args(**kw):
 
 # ─────────────────── 正常例 ───────────────────
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N1 build_parser 默认值与短选项")
 def test_parser_defaults(cli_mod, monkeypatch):
     monkeypatch.setattr(sys, "argv", ["collect_usage_data.py"])
@@ -97,7 +97,7 @@ def test_parser_defaults(cli_mod, monkeypatch):
         "/tmp/x.json", "dumate", 14, "tokens-only")
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N2 validate_args 显式源绕过 auto 探测")
 def test_validate_explicit_bypass(cli_mod, monkeypatch):
     seen = {}
@@ -113,7 +113,7 @@ def test_validate_explicit_bypass(cli_mod, monkeypatch):
     assert seen.get("called") is True  # detect_source 内部自行 bypass，仍被调用但直接返回
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N3 validate_args 的 --import-official 兼容闸门")
 def test_validate_import_official_gate(cli_mod, monkeypatch):
     seen = {}
@@ -128,7 +128,7 @@ def test_validate_import_official_gate(cli_mod, monkeypatch):
     assert seen["src"] == "workbuddy" and a.source == "workbuddy"
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N4 resolve_period_window 四种预设")
 def test_window_presets(cli_mod, monkeypatch):
     from ca_core import PERIOD_DAYS
@@ -138,7 +138,7 @@ def test_window_presets(cli_mod, monkeypatch):
         assert w.start <= w.end and w.label
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N5 绝对日期窗口 meta_days 与显式参数提示")
 def test_window_absolute(cli_mod, monkeypatch):
     import io
@@ -150,7 +150,7 @@ def test_window_absolute(cli_mod, monkeypatch):
     assert "生效参数：--start/--end" in err.getvalue()
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N6 main 严格按契约顺序调用 20 步")
 def test_main_step_order(facade, monkeypatch):
     calls = []
@@ -191,7 +191,7 @@ def test_main_step_order(facade, monkeypatch):
     assert calls == names, f"流水线顺序漂移: {calls}"
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N7 缓存率分母按 source 隔离（dumate 用 total）")
 def test_cache_rate_source_isolation(facade):
     from ca_types import CollectionBundle, Totals
@@ -210,7 +210,7 @@ def test_cache_rate_source_isolation(facade):
     assert wb.cache_rate == pytest.approx(200.0)  # 80 / input(40)，历史口径保留
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N7b 旧两参调用兼容（source 默认 ''，口径同旧）")
 def test_transparency_counts_legacy_two_arg(facade):
     """门面 re-export 的旧调用 cud.compute_transparency_counts(bundle, totals) 不得 TypeError。"""
@@ -228,7 +228,7 @@ def test_transparency_counts_legacy_two_arg(facade):
     assert legacy.cache_rate == pytest.approx(wb.cache_rate) == pytest.approx(200.0)
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N8 build_result_skeleton 对 generic 也标 tokens_source")
 def test_skeleton_generic_token_source(facade):
     from ca_types import CollectionBundle
@@ -240,7 +240,7 @@ def test_skeleton_generic_token_source(facade):
     assert result["meta"]["tokens_source"] == "estimated"
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("N9 门面 re-export 最终形态：新旧符号均可见")
 def test_facade_reexports(facade):
     for name in ("build_parser", "validate_args", "resolve_period_window",
@@ -252,7 +252,7 @@ def test_facade_reexports(facade):
 
 # ─────────────────── 边界例 ───────────────────
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("B1 realtime 忽略其他日期参数并提示")
 def test_window_realtime(cli_mod, monkeypatch):
     import io
@@ -263,7 +263,7 @@ def test_window_realtime(cli_mod, monkeypatch):
     assert w.key == "day" and "实时模式" in err.getvalue()
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("B2 --days 覆盖 period 且 meta_days 取 days")
 def test_window_days_override(cli_mod, monkeypatch):
     import io
@@ -274,7 +274,7 @@ def test_window_days_override(cli_mod, monkeypatch):
     assert "--days 3" in err.getvalue()
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("B3 空数据端到端产出合法 JSON")
 def test_cli_empty_data(tmp_path):
     env = os.environ.copy()
@@ -300,7 +300,7 @@ def test_cli_empty_data(tmp_path):
     assert d["summary"]["total_tokens"] == 0
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("B4 dumate 在 auto 探测链中强制 tokens-only")
 def test_validate_dumate_tokens_only(cli_mod, monkeypatch):
     monkeypatch.setattr("ca_detect.detect_source",
@@ -312,7 +312,7 @@ def test_validate_dumate_tokens_only(cli_mod, monkeypatch):
 
 # ─────────────────── 报错例 ───────────────────
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("E1 --import-official 跨源 exit 2")
 def test_error_import_official_cross_source(cli_mod, monkeypatch):
     import io
@@ -326,7 +326,7 @@ def test_error_import_official_cross_source(cli_mod, monkeypatch):
     assert "[ERROR] --import-official 仅支持 --source workbuddy" in err.getvalue()
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("E2 非法日期 exit 2")
 def test_error_bad_date(cli_mod, monkeypatch):
     import io
@@ -337,7 +337,7 @@ def test_error_bad_date(cli_mod, monkeypatch):
     assert e.value.code == 2 and "[ERROR]" in err.getvalue()
 
 
-@allure.feature("批次6 main 流水线")
+@allure.feature("main 流水线")
 @allure.title("E3 官方导出失败沿流水线原样抛 SystemExit(2)")
 def test_error_official_propagates(facade, monkeypatch):
     def boom(*a, **kw):

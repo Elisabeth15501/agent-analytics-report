@@ -1,4 +1,4 @@
-"""ca_detect.py — ``--source auto`` 的源探测与互斥选择（阶段 2 / P0）。
+"""ca_detect.py — ``--source auto`` 的源探测与互斥选择。
 
 职责边界：
   * **只判路径存在性**，不打开任何数据库、不读会话内容；
@@ -7,15 +7,15 @@
   * dumate 自 2026-11-26 纳入 auto：复用 resolve_dumate_db() 只判 opencode.db 存在性，
     不打开库、不读内容；优先级在 qwenwork 之后、generic 兜底之前；
   * OpenClaw 只做双路径探测扩展点，不注册 source、不写解析器；
-  * 显式 ``--source`` 完全绕过探测（S2.5）；
+  * 显式 ``--source`` 完全绕过探测；
   * 2026-11-28 起 auto **完全由宿主驱动**：识别出宿主（skill 安装路径为主信号、
     env 标记为辅信号）时采用该宿主对应的适配器；宿主标志未命中或宿主识别失败
     一律回退 ``generic``（零金额 tokens-only），**不再用固定优先级跨宿主猜测**
     （杜绝「在百度搭子里误采 WorkBuddy」）；显式 ``--source`` 仍绕过全部探测。
   * 固定优先级 ``PRIORITY`` 保留于显式多源 skipped 排序/兼容用途，auto 不再依赖它选源。
 
-独立成模块而非塞进 main()，是为了不增加批次 5 要搬运的 ``collect_from_source``
-分发链长度：批次 5 搬分发链时，本模块保持原样即可（见整合梳理 §2.3）。
+独立成模块而非塞进 main()，是为了不增加要搬运的 ``collect_from_source``
+分发链长度：搬分发链时，本模块保持原样即可（见整合梳理 §2.3）。
 """
 
 from __future__ import annotations
@@ -30,10 +30,10 @@ __all__ = [
 ]
 
 PRIORITY = ("workbuddy", "claude-code", "codex", "qwenwork", "dumate", "generic")
-# 当前无排除源。dumate 于 2026-11-26 纳入 auto（qwenwork 与 generic 之间）。
+# 当前无排除源。dumate 纳入 auto（qwenwork 与 generic 之间）。
 EXCLUDED_SOURCES = ()
 
-# ── 宿主感知（2026-11-28）─────────────────────────────────────────────────
+# ── 宿主感知─────────────────────────────────────────────────
 # 信号优先级：skill 安装路径 > env 标记。
 # 路径信号最可靠：skill 装在哪个宿主目录下，就是哪个宿主在加载它（三家都有独立
 # 安装目录，已实证）。env 标记仅从源码仓库直接跑时兜底（此时路径无宿主特征）。
@@ -162,7 +162,7 @@ def detect_source(explicit="auto", *, roots=None, env=None, report=True, skill_r
     """决定实际生效的 source。
 
     Args:
-        explicit: argparse 的 ``args.source``。非 ``auto`` 时原样返回（S2.5）。
+        explicit: argparse 的 ``args.source``。非 ``auto`` 时原样返回。
         roots: 测试注入的根目录映射；生产不传。键同 PRIORITY，另可含 ``openclaw``。
         env: 环境变量映射（默认 os.environ），供测试隔离。
         report: 是否向 stderr 打印命中/跳过信息（S2.4）。

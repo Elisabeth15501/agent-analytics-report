@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""安全报告 #10 回归测试：LLM / 定价镜像坏响应结构不得绕过优雅降级。
+"""坏响应优雅降级 回归测试：LLM / 定价镜像坏响应结构不得绕过优雅降级。
 
 背景：`classify_text_with_llm` 原用链式 .get() 解析响应，message=null 时抛
 AttributeError，而调用方 _classify 的异常白名单不含该类型 → 异常逃逸、报告生成中断。
@@ -78,7 +78,7 @@ def test_valid_llm_response_still_classifies(monkeypatch):
     assert cls("帮我写一段排序代码") == "代码开发"
 
 
-# ---- #10b：定价镜像坏响应降级 ----
+# ---- 定价镜像坏响应降级 ----
 
 def test_malformed_pricing_mirror_degrades_gracefully(monkeypatch, capsys):
     body = json.dumps(["not", "a", "dict"]).encode("utf-8")

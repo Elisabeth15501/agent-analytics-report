@@ -467,7 +467,7 @@ def _build_model_block(
                 for m in priced
                 if not m.get("is_router") and not _lc_reason(m["model"], low_conf_map)
             ]
-            # P1-1：无合格模型时不再把低置信度模型放回当赢家——省略赢家 + 数据不足说明
+            # 无合格模型时不再把低置信度模型放回当赢家——省略赢家 + 数据不足说明
             top_cost = max(concrete, key=lambda x: x.get("effective_cost", 0)) if concrete else None
             if top_cost is not None:
                 share = (
@@ -553,7 +553,7 @@ def _build_model_block(
                     if not m.get("is_router")
                     and not _lc_reason(m["model"], low_conf_map)
                 ]
-                # P1-1：无合格模型时不再把低置信度模型放回当赢家——省略赢家 + 数据不足说明
+                # 无合格模型时不再把低置信度模型放回当赢家——省略赢家 + 数据不足说明
                 top_cost = max(concrete, key=lambda x: x.get("effective_cost", 0)) if concrete else None
                 if top_cost is not None:
                     share = (
@@ -606,8 +606,8 @@ def _build_model_block(
                         "请勿据此做预算或对账（见报告顶部「成本口径」与下方高位告警）。</p>"
                     )
                 # 高位告警（HTML）：低置信度模型为本期最贵（或 Top-3）时醒目提示。
-                # 注意：必须放在 if _skipped 之外——低置信度模型恰为 #1 最贵时 _skipped 为空，
-                # 而这正是最需要告警的场景（P1-1 后无赢家时同样需要）。
+                # 注意：必须放在 if _skipped 之外——低置信度模型恰为 排名第一的最贵时 _skipped 为空，
+                # 而这正是最需要告警的场景。
                 _alert_h = _lc_top_alert(
                     {
                         "model_stats": model_stats,
@@ -1461,7 +1461,7 @@ def build_next_week_outlook(
                 f"样本偏小暂不作为告警，建议持续观察。"
             )
 
-    # 3. Token 额度 → P2（数据驱动）
+    # 3. Token 额度 → （数据驱动）
     if session_credits:
         latest = max(session_credits, key=lambda x: x.get("updated_at", 0))
         used = latest.get("used", 0)
@@ -2125,7 +2125,7 @@ def _compute_failed_automation_cost(
       - 单 cwd 单会话（如手动测试）：归因准确。
       - 多 cwd / 单 cwd 多会话：可能高估（混入了同工作区的交互会话成本）。
       - 失败重试场景下，实际失败成本可能略高于平均；本估算取平均属保守口径。
-    只读，不写任何配置；apply 动作（F8/v2）不触发。
+    只读，不写任何配置；apply 动作（相关动作）不触发。
     """
     if not automation_runs or not sessions_by_cwd or not session_cost_by_id:
         return []
@@ -2801,7 +2801,7 @@ _SOURCE_LABELS = {
         ],
     ),
     "dumate": (
-        # 2026-11-25 实证：百度搭子真实用量在 qianfan-desktop-app 的
+        # 实证：百度搭子真实用量在 qianfan-desktop-app 的
         # qianfan_desk_xdg/<hash>/data/opencode/opencode.db（上游 L2 token 真值）。
         # 不再读 ~/.workbuddy；报告显式标注「本应用只录入本地会话数据」。
         "百度搭子使用情况报告（仅本地会话数据）",
@@ -3039,7 +3039,7 @@ def _tier_pricing_note_lines(fmt, data):
 
 
 def _claude_billing_note_lines(fmt, data):
-    """P1-2 Claude 双口径注脚；仅 claude-code 源（summary 带新字段）输出。
+    """Claude 双口径注脚；仅 claude-code 源（summary 带新字段）输出。
 
     total_cost 保持 list-price 未折扣估算，不冒充账单；billing_equivalent_cost
     按官方倍率估算且 TTL 假设必须显式说明，否则读者会把 5m 假设当成精确账单。
@@ -3263,7 +3263,7 @@ def _cost_hidden_banner(fmt, data):
         "Token / 调用次数 / 耗时 / 任务维度不受影响。" % why
     )
     # 通用数据源：本就没有可对账的刊例价，补价 stub 对他无意义（A3 零命中）；
-    # 改为展示 token 分层口径与中文 L4 偏差提示（A11/A13）。仅限 generic 源，
+    # 改为展示 token 分层口径与中文 L4 偏差提示（分层摘要）。仅限 generic 源，
     # 其余源沿用历史文案，保证五源零漂移。
     _src = str(meta.get("source") or "")
     is_generic = _src == "generic"
@@ -4650,7 +4650,7 @@ def generate_json_report(data):
     )
     configured = [m for m in model_stats if m.get("configured")]
     priced_models = [m for m in configured if m.get("effective_cost", 0) > 0]
-    # P1-1：JSON 与 MD/HTML 同口径——最贵模型排除低置信度，无合格模型时为 None
+    # JSON 与 MD/HTML 同口径——最贵模型排除低置信度，无合格模型时为 None
     _lc_map_j = meta.get("low_confidence") or {}
     concrete_priced = [
         m

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""Hy4 flash 免费期延续至 2026-12-31 的边界回归（2026-12-08）。
+"""Hy4 flash 免费期延续至 2026-12-31 的边界回归。
 
 权威源是 scripts/pricing.json 的 timed_free 段；ca_core.TIMED_FREE 只是冷启动
 兜底种子，两者必须同值，否则定价会在配置加载失败时悄悄回退到旧截止日。

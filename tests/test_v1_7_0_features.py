@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""v1.7.0 新特性回归 — pytest + Allure 双可视化。
+"""新特性回归 — pytest + Allure 双可视化。
 
 覆盖本轮落地的两组改动：
 
-F17 双源对账（P1 / P2）
-  - P1 请求数反推：§1 概览渲染「估算请求数（generation 反推）」，L1 下额外给
+双源对账：请求数反推与路由别名解析
+  - 请求数反推：§1 概览渲染「估算请求数（generation 反推）」，L1 下额外给
     「估算请求数 ↔ 官方请求数」倍率，消除 11.9x 粒度差被读成「用量暴涨」。
-  - P2 路由别名解析：auto / fast-model / balanced-model / extreme-model 不记录落地
+  - 路由别名解析：auto / fast-model / balanced-model / extreme-model 不记录落地
     底层模型，报告必须显式说明「单独成组、不计入最贵模型与省钱建议」。
 
 低置信度最贵模型（Phase A）
@@ -91,7 +91,7 @@ def _data(low_confidence=None, low_confidence_bias=None):
 
 
 def _data_with_router():
-    """加一个路由别名模型，用于 F17 · P2 的别名说明断言。"""
+    """加一个路由别名模型，用于路由别名的说明断言。"""
     d = _data(LC_MAP, LC_BIAS_MAP)
     d["model_stats"].append({
         "model": "auto", "calls": 5, "effective_tokens": 5000,
@@ -112,7 +112,7 @@ def test_pricing_json_has_low_confidence_bias_section():
     """pricing.json 必须含 low_confidence_bias 段，且方向值与 low_confidence 同键。"""
     p = SCRIPTS_DIR / "pricing.json"
     data = json.loads(p.read_text(encoding="utf-8"))
-    assert "low_confidence_bias" in data, "pricing.json 缺少 low_confidence_bias 段（v1.7.0 A2）"
+    assert "low_confidence_bias" in data, "pricing.json 缺少 low_confidence_bias 段"
     lc = data["low_confidence"]
     bias = data["low_confidence_bias"]
     # 方向段应覆盖（至少不遗漏）最典型的两个方向
@@ -252,11 +252,11 @@ def test_savings_insights_excludes_low_confidence_model():
 
 
 # --------------------------------------------------------------------------
-# F17 · P1 请求数反推
+# 请求数反推
 # --------------------------------------------------------------------------
 
-@allure.feature("F17 双源对账")
-@allure.story("P1 请求数反推")
+@allure.feature("双源对账")
+@allure.story("请求数反推")
 def test_md_overview_shows_estimated_request_count(report_module):
     """§1 概览渲染「估算请求数（generation 反推）」并声明是估算值。"""
     d = _data(None, None)
@@ -268,8 +268,8 @@ def test_md_overview_shows_estimated_request_count(report_module):
     assert "口径与官方「请求数」不同" in out, "必须声明口径差异，否则会被当成真实请求数"
 
 
-@allure.feature("F17 双源对账")
-@allure.story("P1 请求数反推")
+@allure.feature("双源对账")
+@allure.story("请求数反推")
 def test_md_overview_ratio_vs_official_in_l1(report_module):
     """L1（导入官方导出）下额外给出「估算 ↔ 官方」倍率，解释 11.9x 粒度差。"""
     d = _data(None, None)
@@ -288,8 +288,8 @@ def test_md_overview_ratio_vs_official_in_l1(report_module):
     assert "11.9x" in out, "238 / 20 = 11.9x，应渲染倍率"
 
 
-@allure.feature("F17 双源对账")
-@allure.story("P1 请求数反推")
+@allure.feature("双源对账")
+@allure.story("请求数反推")
 def test_no_estimated_request_row_when_absent(report_module):
     """没有估算请求数时（旧数据）不渲染该行 —— 零回归。"""
     out = report_module.generate_markdown_report(_data(None, None))
@@ -297,11 +297,11 @@ def test_no_estimated_request_row_when_absent(report_module):
 
 
 # --------------------------------------------------------------------------
-# F17 · P2 路由别名解析
+# 路由别名解析
 # --------------------------------------------------------------------------
 
-@allure.feature("F17 双源对账")
-@allure.story("P2 路由别名")
+@allure.feature("双源对账")
+@allure.story("路由别名")
 def test_router_alias_note_lists_aliases(report_module):
     """出现路由别名时，显式列出各别名并说明「不计入最贵模型与省钱建议」。"""
     out = report_module.generate_markdown_report(_data_with_router())
@@ -312,8 +312,8 @@ def test_router_alias_note_lists_aliases(report_module):
     assert "均价估算值" in out, "须说明其单价只是均价估算"
 
 
-@allure.feature("F17 双源对账")
-@allure.story("P2 路由别名")
+@allure.feature("双源对账")
+@allure.story("路由别名")
 def test_no_router_note_without_router(report_module):
     """没有路由别名时不渲染该说明 —— 零回归。"""
     out = report_module.generate_markdown_report(_data(None, None))

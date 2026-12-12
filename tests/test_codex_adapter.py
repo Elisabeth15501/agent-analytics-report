@@ -267,11 +267,11 @@ def test_collect_codex_returns_traces_and_sessions(codex_home):
 
 @allure.feature("Codex 适配器")
 @allure.story("隐私边界")
-@allure.title("collect_codex 排除越窗会话（SDI-1 回归）")
+@allure.title("collect_codex 排除越窗会话（隐私边界回归）")
 @allure.severity(allure.severity_level.CRITICAL)
 def test_collect_codex_excludes_out_of_window_sessions(codex_home):
     """回归：合并 collector 必须与 collect_codex_sessions 一致，越窗会话整体跳过，
-    不进 sessions 元数据、不泄漏 trace（clawscan SDI-1 / SDI-4）。"""
+    不进 sessions 元数据、不泄漏 trace。"""
     _write_session(codex_home, "in", [
         _session_meta("in", "/p", "gpt-5-codex"),
         _user_msg("2026-02-15T10:00:00.000Z", "窗内任务"),
@@ -293,7 +293,7 @@ def test_collect_codex_excludes_out_of_window_sessions(codex_home):
 
 @allure.feature("Codex 适配器")
 @allure.story("隐私边界")
-@allure.title("collect_codex 与 collect_codex_sessions 窗口口径一致（SDI-4 回归）")
+@allure.title("collect_codex 与 collect_codex_sessions 窗口口径一致")
 def test_codex_combined_and_sessions_agree_on_window(codex_home):
     _write_session(codex_home, "a", [
         _session_meta("a", "/p", "gpt-5-codex"),
@@ -398,8 +398,8 @@ def test_cli_empty_root(tmp_path):
 @allure.title("total_token_usage 累计快照按增量计入，不重复计（A2 修复回归）")
 @allure.severity(allure.severity_level.CRITICAL)
 def test_cumulative_token_count_emits_deltas_not_full_snapshots(codex_home):
-    """v1.9.12 A2：total_token_usage 是累计快照，必须按会话基线算增量，
-    不得把整段历史当一轮重复计入（skillspector SDI-4：否则总 token 被放大数倍）。"""
+    """A2：total_token_usage 是累计快照，必须按会话基线算增量，
+    不得把整段历史当一轮重复计入（skillspector 否则总 token 被放大数倍）。"""
     lines = [
         _session_meta("s1", "/p", "gpt-5-codex"),
         _user_msg("2026-02-20T10:00:00.000Z", "累计快照测试"),
@@ -446,10 +446,10 @@ def test_cumulative_token_count_handles_reset(codex_home):
     assert traces[0]["input_tokens"] == 100
 
 
-# ── P2-1：会话文件枚举边界 ──────────────────────────────────────────────────
+# ── 会话文件枚举边界 ──────────────────────────────────────────────────
 
 @allure.feature("Codex CLI 适配器")
-@allure.story("隐私边界 · P2-1")
+@allure.story("隐私边界")
 @allure.title("归档目录与非 rollout 命名的 jsonl 不再被读取")
 def test_iter_jsonl_files_excludes_archived_and_foreign_names(codex_home):
     from adapters.codex import _iter_jsonl_files
@@ -469,7 +469,7 @@ def test_iter_jsonl_files_excludes_archived_and_foreign_names(codex_home):
 
 
 @allure.feature("Codex CLI 适配器")
-@allure.story("隐私边界 · P2-1")
+@allure.story("隐私边界")
 @allure.title("未来日期目录被上界过滤；跨周会话的早日期目录仍保留")
 def test_iter_jsonl_files_date_boundary(codex_home):
     from adapters.codex import _iter_jsonl_files
@@ -485,7 +485,7 @@ def test_iter_jsonl_files_date_boundary(codex_home):
 
 
 @allure.feature("Codex CLI 适配器")
-@allure.story("隐私边界 · P2-1")
+@allure.story("隐私边界")
 @allure.title("符号链接指向 sessions 根之外时拒绝读取")
 def test_iter_jsonl_files_rejects_symlink_escape(codex_home, tmp_path):
     from adapters.codex import _iter_jsonl_files

@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""L1/L3 · Claude Code 适配器测试（P2-1）
+"""L1/L3 · Claude Code 适配器测试
 
 覆盖：
   - JSONL 解析：assistant usage → 统一 trace schema（token / 成本 / 通道）
@@ -247,12 +247,12 @@ def test_collect_claude_code_returns_traces_and_sessions(projects_root):
 
 @allure.feature("Claude Code 适配器")
 @allure.story("隐私边界")
-@allure.title("collect_claude_code 排除越窗会话（SDI-1 回归）")
+@allure.title("collect_claude_code 排除越窗会话（隐私边界回归）")
 @allure.severity(allure.severity_level.CRITICAL)
 def test_collect_claude_code_excludes_out_of_window_sessions(projects_root):
     """回归：合并 collector 必须与 collect_claude_code_sessions 一致，越窗会话
     （created_date 不在窗口内且无窗内 trace）整体跳过，不进 sessions 元数据，
-    也不泄漏 trace。防止越权收集（clawscan SDI-1 / SDI-4）。"""
+    也不泄漏 trace。防止越权收集。"""
     # 窗内会话
     _write_session(projects_root, "in", [
         _user("2026-02-15T10:00:00.000Z", "窗内任务"),
@@ -275,7 +275,7 @@ def test_collect_claude_code_excludes_out_of_window_sessions(projects_root):
 
 @allure.feature("Claude Code 适配器")
 @allure.story("隐私边界")
-@allure.title("collect_claude_code 与 collect_claude_code_sessions 窗口口径一致（SDI-4 回归）")
+@allure.title("collect_claude_code 与 collect_claude_code_sessions 窗口口径一致")
 def test_claude_code_combined_and_sessions_agree_on_window(projects_root):
     _write_session(projects_root, "a", [
         _user("2026-02-15T10:00:00.000Z", "一致校验 in"),
@@ -381,8 +381,8 @@ def test_cli_empty_projects_root(tmp_path):
 @allure.title("raw total 含缓存读/写，且计费等效口径不变（A1 修复回归）")
 @allure.severity(allure.severity_level.CRITICAL)
 def test_raw_total_includes_cache_effective_unchanged(projects_root):
-    """v1.9.12 A1：Claude 适配器的 raw total_tokens 必须透明含缓存读/写，
-    不再低估用量（clawscan SDI-1 / skillspector SDI-1 关注点）；同时计费等效
+    """A1：Claude 适配器的 raw total_tokens 必须透明含缓存读/写，
+    不再低估用量（clawscan 隐私边界 / skillspector 隐私边界 关注点）；同时计费等效
     (effective_tokens) 仍按原口径，不随 raw total 改变，避免改动账单数值。"""
     _write_session(projects_root, "a1", [
         _user("2026-02-19T10:00:00.000Z", "缓存口径校验"),
@@ -400,7 +400,7 @@ def test_raw_total_includes_cache_effective_unchanged(projects_root):
 
 
 @allure.feature("Claude Code 适配器")
-@allure.story("P1-2 双口径")
+@allure.story("计费双口径")
 @allure.title("total_cost 锁死 list-price 未折扣金额，billing_equivalent_cost 按官方倍率")
 @allure.severity(allure.severity_level.CRITICAL)
 def test_billing_equivalent_cost_fixed_amount(projects_root):

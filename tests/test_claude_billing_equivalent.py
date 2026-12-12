@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""L1 · P1-2 Claude 计费双口径的汇总与三格式呈现回归。
+"""L1 ·  Claude 计费双口径的汇总与三格式呈现回归。
 
 覆盖：
   - total_cost 保持 list-price 未折扣估算；billing_equivalent_cost 单独落库

@@ -58,7 +58,7 @@ def _extract_answer(data):
 
     结构化校验集中在解析边界：任何不满足预期的形态都抛 ValueError（在调用方
     _classify 的异常白名单内），避免链式 .get() 在 message=null 时抛 AttributeError
-    逃逸、中断整个报告生成（安全报告 #10，端到端已复现）。
+    逃逸、中断整个报告生成（坏响应优雅降级，端到端已复现）。
     """
     if not isinstance(data, dict):
         raise ValueError("LLM 响应不是 dict")

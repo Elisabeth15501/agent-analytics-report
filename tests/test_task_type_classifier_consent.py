@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""TP4 合规 · --task-classifier llm 出站确认门禁测试
+"""--task-classifier llm 出站确认门禁测试
 
 覆盖 build_task_classifier_with_consent 的三种路径：
   - 默认 heuristic：完全离线，不打印警告、不构建分类器；

@@ -1,11 +1,11 @@
 #!/usr/bin/env python3
-"""ca_collect.py — 采集层（批次 5）：6 路数据源分发 + WorkBuddy 三步时序。
+"""ca_collect.py — 采集层：6 路数据源分发 + WorkBuddy 三步时序。
 
 从 collect_usage_data.py::main() 内联段（原 :398–:612）整体搬出，逻辑逐字保留：
   - claude-code / codex / qwenwork / dumate / generic / WorkBuddy(else) 六路分发；
-  - WorkBuddy 三步时序「补全 → setdefault → 重采」不重排（契约 7）；
-  - SQLite 补全连接 mode=ro（契约 8）；
-  - dumate / generic 无条件直采 collect_task_types，不收口预分类（契约 9）。
+  - WorkBuddy 三步时序「补全 → setdefault → 重采」不重排；
+  - SQLite 补全连接 mode=ro；
+  - dumate / generic 无条件直采 collect_task_types，不收口预分类。
 
 对外入口（与 docs/ADAPTERS.md 契约一致）：
   collect_from_source(args, start_date, end_date, task_classifier) -> CollectionBundle
@@ -167,7 +167,7 @@ def collect_from_source(args, start_date, end_date, task_classifier):
     source_meta = {}
 
     if args.source == "claude-code":
-        # ── Claude Code 数据源（P2-1 适配器 MVP）──
+        # ── Claude Code 数据源──
         # 无需 WorkBuddy 环境，直接读 ~/.claude/projects/ 下的会话 JSONL；
         # 适配器产出与 WorkBuddy 同源的 trace / sessions，任务类型已预分类。
         from adapters.claude_code import collect_claude_code
@@ -235,7 +235,7 @@ def collect_from_source(args, start_date, end_date, task_classifier):
             file=sys.stderr,
         )
     elif args.source == "dumate":
-        # ── 百度搭子（DuMate）数据源（2026-11-25 专用 reader）──
+        # ── 百度搭子（DuMate）数据源──
         # 真实数据在 %APPDATA%/qianfan-desktop-app/qianfan_desk_xdg/<hash>/
         # data/opencode/opencode.db；不再读 ~/.workbuddy（那是 WorkBuddy 自己的库）。
         # 适配器自带专用 reader，不复用 generic 的 profile 机制。
@@ -274,7 +274,7 @@ def collect_from_source(args, start_date, end_date, task_classifier):
             file=sys.stderr,
         )
     elif args.source == "generic":
-        # ── 通用数据源（阶段 1 / P0）──
+        # ── 通用数据源──
         # 只读显式根目录，JSONL/SQLite 双 reader；金额恒为 0，
         # token 逐条带 tokens_source 分层标记，报告端走 tokens_only 口径。
         from adapters.generic import collect_generic, SUPPORTS_COST

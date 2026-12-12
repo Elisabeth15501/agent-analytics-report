@@ -1,11 +1,11 @@
 # -*- coding: utf-8 -*-
-"""SDI-4 修复 + SQP-2 收敛 单测（回应 ClawHub 扫描 need review）。
+"""隐私与优雅降级行为的单测。
 
-SDI-4：fetch_remote_pricing 必须在目标不可达 / 非 200 / 坏 JSON 时优雅降级
+fetch_remote_pricing 必须在目标不可达 / 非 200 / 坏 JSON 时优雅降级
 （返回 {}），而非让 urllib 抛出的 URLError / HTTPError 逃逸导致采集器崩溃
 （原实现 except 只接 requests.RequestException）。
 
-SQP-2：_minimize_dialogue 必须把会话正文压成 ≤120 字符的短样本，并对明显凭据
+_minimize_dialogue 必须把会话正文压成 ≤120 字符的短样本，并对明显凭据
 （sk- key / URL / 邮箱）脱敏；短小无密文本保持原样，确保任务分类兜底不受影响。
 """
 
@@ -46,7 +46,7 @@ class _FakeResp:
         return self._payload
 
 
-# ── SDI-4：优雅降级 ─────────────────────────────────────────────────────────
+# ── 优雅降级 ─────────────────────────────────────────────────────────
 
 @allure.feature("安全加固（回应 ClawHub need review）")
 @allure.story("SDI-4 优雅降级")
@@ -83,7 +83,7 @@ def test_fetch_remote_pricing_success(collector_module):
     assert res == {"gpt-4": {"input": 0.5, "output": 1.5}}
 
 
-# ── SQP-2：隐私面收敛 ─────────────────────────────────────────────────────────
+# ── 隐私面收敛 ─────────────────────────────────────────────────────────
 
 @allure.feature("安全加固（回应 ClawHub need review）")
 @allure.story("SQP-2 隐私面收敛")
@@ -116,7 +116,7 @@ def test_minimize_dialogue_preserves_short_clean():
     assert _minimize_dialogue([text]) == text
 
 
-# ── SDI-4：越窗会话元数据收集修复 ─────────────────────────────────────────────
+# ── 越窗会话元数据收集修复 ─────────────────────────────────────────────
 
 @allure.feature("安全加固（回应 ClawHub need review）")
 @allure.story("SDI-4 越窗收集修复")
@@ -162,7 +162,7 @@ def test_sessions_window_filter(monkeypatch):
         assert "unk" not in ids   # 日期未知且无 trace → 排除
 
 
-# ── SDI-4：build_model_cost_chart 存储型 XSS 修复 ─────────────────────────────
+# ── build_model_cost_chart 存储型 XSS 修复 ─────────────────────────────
 
 @allure.feature("安全加固（回应 ClawHub need review）")
 @allure.story("SDI-4 存储型 XSS")

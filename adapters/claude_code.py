@@ -1,5 +1,5 @@
 # -*- coding: utf-8 -*-
-"""adapters/claude_code.py — Claude Code 数据源适配器 (P2-1 MVP)
+"""adapters/claude_code.py — Claude Code 数据源适配器 ( MVP)
 
 把 Claude Code 的会话历史（~/.claude/projects/ 下的 JSONL）映射到
 agent-analytics-report 的统一 trace / session schema，使其能复用同一套聚合与
@@ -31,7 +31,7 @@ Claude Code JSONL 行格式（每行一个事件，append-only）：
   - cwd 字段是权威项目路径；目录名（encoded-path）只是其无损编码，不作唯一来源。
   - 成本口径与 collect_traces 完全一致：total_cost = 输入×单价 + 输出×单价（list-price
     未折扣估算，历史数值不动）；effective_cost 按 CACHE_DISCOUNT 折算 cache_read。
-  - P1-2 双口径并存：billing_equivalent_cost 另按 Claude 官方倍率估算（cache_read
+  - 双口径并存：billing_equivalent_cost 另按 Claude 官方倍率估算（cache_read
     0.1×、cache_creation 1.25× 按 5m 假设），用于解释缓存计费差异，不覆盖 total_cost。
 """
 
@@ -123,7 +123,7 @@ def _session_in_window(meta, file_traces, start_date, end_date):
 
     越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
     合并 collector（collect_claude_code）与分表 collector（collect_claude_code_sessions）
-    共用此判断，避免两者隐私口径漂移（SDI-4 修复点）。
+    共用此判断，避免两者隐私口径漂移。
     """
     cd = meta.get("created_date") or ""
     return (bool(cd) and start_date <= cd <= end_date) or bool(file_traces)
@@ -136,7 +136,7 @@ def _iter_jsonl_files(projects_root):
     （即 c-<cwd哈希> 这类工程目录），在其内找 *.jsonl；**不**递归整棵树，
     也**不**搜索任意层级的 'projects' 子目录。Desktop agent 模式若为独立根目录，
     应由 CLAUDE_PROJECTS_DIR / CLAUDE_CONFIG_DIR 显式指向，而非靠盲目递归发现
-    （SDI-1 修复点：移除原先的 rglob("projects") 二级递归）。
+    不递归搜索 projects 的二级子目录，避免越界枚举。
     """
     if not projects_root or not projects_root.exists():
         return
@@ -270,13 +270,13 @@ def _parse_claude_file(path, start_date, end_date):
             bare = normalize_model(model)
             model_key = f"{CLAUDE_CHANNEL}:{bare}"
             pricing_model = resolve_model(bare)
-            # v1.7.1：传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
+            # 传调用时刻（日期 + 小时 + 星期），让时段定价规则（夜间免费 / 峰谷 / 促销）生效
             _when = call_time_of(ts, date)
             ip, op = price_of(pricing_model, **_when)
             if ip is not None and op is not None:
                 input_cost = (in_tok / 1_000_000) * ip
                 output_cost = (out_tok / 1_000_000) * op
-                # P1-2：total_cost 保持 list-price 未折扣估算（历史数值不动）。
+                # total_cost 保持 list-price 未折扣估算（历史数值不动）。
                 # 另按官方倍率算一份「计费等效」：cache_read 0.1×、cache_creation 1.25×。
                 # 本地 JSONL 只有合并的 cache_creation，无 5m/1h 细分 → 统一按 5m 估算。
                 cost = input_cost + output_cost
@@ -318,7 +318,7 @@ def _parse_claude_file(path, start_date, end_date):
                 "output_cost": round(output_cost, 4),
                 "effective_tokens": eff_tokens,
                 "effective_cost": round(eff_cost, 4),
-                # P1-2：Claude 官方倍率口径（与 total_cost 并存，互不覆盖）
+                # Claude 官方倍率口径（与 total_cost 并存，互不覆盖）
                 "billing_equivalent_cost": round(billing_cost, 4),
                 "is_free": is_free,
                 # 透明字段：保留原始缓存拆分，便于后续做更精细的 Claude 缓存计价
@@ -407,7 +407,7 @@ def collect_claude_code(start_date, end_date, projects_root=None):
 
     隐私边界与 collect_claude_code_sessions 完全一致：越窗会话（无窗内 trace 且
     created_date 不在窗口内）整体跳过，不进 traces 也不进 sessions 元数据
-    （SDI-1 / SDI-4 修复点：合并 collector 原先漏做窗口过滤）。
+    合并 collector 与分表 collector 必须同做窗口过滤，避免越窗会话进入报告。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     traces = []

@@ -119,7 +119,7 @@ def test_detect_session_anomalies_cost(collector_module):
 
 @allure.feature("聚合与异常检测（Aggregation & Anomaly）")
 @allure.story("会话级异常检测")
-@allure.title("P0-1 token 会话异常：分位数/筛选/展示三者同口径（effective_tokens）")
+@allure.title("token 会话异常：分位数/筛选/展示三者同口径（effective_tokens）")
 @allure.severity(allure.severity_level.CRITICAL)
 def test_session_anomaly_tokens_same_metric(collector_module):
     """固定 fixture 锁住新旧口径差异：

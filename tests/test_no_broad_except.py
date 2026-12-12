@@ -1,12 +1,12 @@
 # -*- coding: utf-8 -*-
-"""L0 · 禁止宽泛异常捕获 — 确保 P1-2 优化成果不被回退。
+"""L0 · 禁止宽泛异常捕获 — 确保  优化成果不被回退。
 
 验收标准：
   - scripts/*.py 与 tests/*.py 中不得出现裸 except Exception（即未指定具体异常类型）
   - 允许：except (SpecificError1, SpecificError2): / except SpecificError as e:
   - 禁止：except Exception: / except Exception as e:
 
-本测试应随 P1-2 提交，作为回归门禁。
+本测试应随  提交，作为回归门禁。
 """
 
 from pathlib import Path
