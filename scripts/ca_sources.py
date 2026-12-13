@@ -163,12 +163,14 @@ def _recover_model_info_from_spans(trace_file_dict):
         "total": tot_in + tot_out,
     }
 
-def collect_traces(start_date, end_date, sid_to_rawmodel=None):
+def collect_traces(start_date, end_date, sid_to_rawmodel=None, stats=None):
     """扫描 traces 目录，提取 token 消耗数据（含成本）。
 
     sid_to_rawmodel: {session_id: 带通道前缀的原始模型标识符}，来自 workbuddy.db 的
     sessions.model（如 "custom-local:glm-4.6v"）。用于把 trace 关联到真实 API 接口通道——
     因为 trace 的 modelInfo 会把前缀剥掉，只有 sessions.model 保留通道真相。
+    stats: 可选 dict，回写 parse_failures / read_failures 供上层显式披露；不传则
+    仅在 stderr 告警，返回值与旧签名完全一致。
 
     成本口径统一规则（修复「概览 / 每日 / 模型章节总额互不一致」）：
       - 配置了单价的模型：输入 / 输出分别精确计价；
@@ -181,6 +183,9 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
     if not TRACES_DIR.exists():
         return []
     sid_map = sid_to_rawmodel or {}
+    counters = stats if stats is not None else {}
+    counters.setdefault("parse_failures", 0)
+    counters.setdefault("read_failures", 0)
 
     # —— 第一遍：解析各 trace 元数据与 token，并收集本周期出现的模型以计算路由均价 ——
     parsed = []
@@ -192,6 +197,8 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
             try:
                 with open(trace_file, "r", encoding="utf-8") as f:
                     data = json.load(f)
+                if not isinstance(data, dict):
+                    raise ValueError("trace 顶层不是对象")
                 trace = data.get("trace", {})
                 trace_date = iso_to_date(trace.get("startedAt", ""))
                 if not trace_date or trace_date < start_date or trace_date > end_date:
@@ -267,7 +274,11 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
                     "raw_model": raw_model,
                 })
                 present_models.add(raw_model)
-            except (json.JSONDecodeError, KeyError, ValueError):
+            except (OSError, json.JSONDecodeError, KeyError, ValueError) as exc:
+                # 坏行 / 不可读文件不能静默吞掉：计数向上透传并在 stderr 显式告警，
+                # 否则残缺数据会看起来像是「本期真的没有用量」。
+                key = "read_failures" if isinstance(exc, OSError) else "parse_failures"
+                counters[key] += 1
                 continue
 
     # 路由均价：本周期出现的、已配置且单价>0 的模型（去重后等权平均），与 aggregate_by_model 一致
@@ -365,6 +376,13 @@ def collect_traces(start_date, end_date, sid_to_rawmodel=None):
         traces.append(p)
 
     traces.sort(key=lambda x: x["started_at"])
+    if counters["parse_failures"] or counters["read_failures"]:
+        print(
+            "[WARN] WorkBuddy trace 采集数据不完整："
+            f"跳过 {counters['parse_failures']} 条无法解析的记录、"
+            f"{counters['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
     return traces
 
 def collect_db_data(start_date, end_date):

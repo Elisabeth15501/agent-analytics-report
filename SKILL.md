@@ -1,10 +1,16 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 2.0.1
+version: 2.0.2
 metadata: metadata.json
 requires: ["python3"]
-allowed-tools: ["Read", "Write", "Bash"]
+allowed-tools: ["Read", "Write", "Bash", "WebFetch"]
+permissions:
+  env: "读取数据源根覆盖等白名单环境变量，不读取密钥"
+  file_read: "本机用户数据目录，只读"
+  file_write: "仅用户指定的 --output 报告路径与显式确认后的本地配置"
+  network: "仅用户自有端点；默认零网络，LLM 分类器与定价端点均需显式启用"
+  shell: "通过 Bash 运行本地 Python 采集/渲染脚本"
 displayName: Agent 用量分析报告
 summary: 生成 Agent 用量与成本分析报告（日/周/月/年）：Token 消耗、任务类型、技能与自动化运行一目了然，异常自动预警。支持一句话触发（指 Agent 用量 / 成本 / Token 类报告）：生成（Agent）周报 / 月报 / 年报 / 日报。支持 WorkBuddy / Claude Code / Codex CLI / 千问办公 / 百度搭子（仅本地会话）/ generic 通用入口共六种数据源，--source 切换。
 description: |
@@ -85,7 +91,7 @@ tags:
    - 命令（默认，输出到终端/stdout，零写盘）：`python scripts/collect_usage_data.py --source <src> --period week`
    - 显式落盘（仅当用户要留存 data.json 时）：加 `--output data.json`；路径由用户控制，会覆盖同名文件。
    - 兜底：trace 未启用 / 目录不存在 → 报错并提示开启 trace 或换 `--source`。
-   - 可选 `--strict`：转录出现坏行时直接报错（默认跳过、并在报告顶部披露跳过条数；目前仅千问办公源接入）。
+   - 可选 `--strict`：转录出现坏行或不可读文件时直接报错（默认跳过、并在报告顶部披露条数；qwenwork 与 claude-code 源已接入）。
 4. **生成报告**
    - 命令（默认，报告渲染到 stdout）：`python scripts/generate_report.py data.json`（或 `--format html|json`）；实时模式可合并为 `generate_report.py --period week`。
    - 显式落盘（仅当用户要报告文件时）：加 `--output report.md`；路径由用户控制，会覆盖同名文件。

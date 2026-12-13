@@ -360,8 +360,10 @@ def _emit_trace(traces, session_id, cwd, ts, model, usage, start_date, end_date)
     if reasoning == 0:
         reasoning = _to_int(usage.get("reasoning_tokens"))
     # 已计费的输出 = output_tokens（reasoning token 成本记透明字段，MVP 不单独计价）
-    # 透明口径：raw total 含缓存读，便于账单对账；eff_tokens 仍按下方原口径，不改变费用数值
-    total = in_tok + out_tok + cache_read
+    # OpenAI 的 input_tokens 已**包含** cached_input_tokens，缓存读不能再加一次；
+    # 否则 total_tokens 会被放大，趋势 / 异常检测都会失真。缓存占比另由 cached_tokens
+    # 单独披露，effective_tokens 继续按折扣口径计算，费用数值不受影响。
+    total = in_tok + out_tok
     bare = normalize_model(model) if model else _UNKNOWN_MODEL
     model_key = f"{CODEX_CHANNEL}:{bare}"
     pricing_model = resolve_model(bare)

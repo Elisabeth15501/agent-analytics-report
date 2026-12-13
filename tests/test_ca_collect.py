@@ -212,7 +212,7 @@ def test_workbuddy_three_steps(mod, monkeypatch):
     monkeypatch.setattr(mod, "collect_db_data", lambda s, e: db)
     call_maps = []
 
-    def fake_traces(s, e, sid_map):
+    def fake_traces(s, e, sid_map, stats=None):
         call_maps.append(dict(sid_map))
         # 初采发现一条窗口内 trace 属于窗口外会话 s2
         return [{"session_id": "s2", "date": "2026-11-05"}] if len(call_maps) == 1 else []
@@ -296,7 +296,7 @@ def test_supplementary_query_failure_degrades(mod, monkeypatch, capsys):
     monkeypatch.setattr(mod, "collect_db_data", lambda s, e: db)
     calls = []
 
-    def fake_traces(s, e, sid_map):
+    def fake_traces(s, e, sid_map, stats=None):
         calls.append(dict(sid_map))
         return [{"session_id": "s2"}] if len(calls) == 1 else []
 

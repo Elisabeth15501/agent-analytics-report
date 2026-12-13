@@ -373,24 +373,36 @@ def _ts_to_ms_to_iso(ms):
         return ""
 
 
-def collect_claude_code_traces(start_date, end_date, projects_root=None, strict=False):
+def collect_claude_code_traces(start_date, end_date, projects_root=None, strict=False,
+                               stats=None):
     """读取 Claude Code 会话历史，返回统一 schema 的 trace 列表（含成本字段）。
 
     参数：
       start_date / end_date: 'YYYY-MM-DD' 字符串，闭区间过滤。
       projects_root: 可选，覆盖默认 projects 根（测试用）；默认自动探测。
       strict: 为真时遇到无法读取的文件或坏行直接报错，不产出残缺报告。
+      stats: 可选 dict，回写 parse_failures / read_failures，供调用方放进报告 meta；
+             不传时也在 stderr 告警，绝不静默丢弃完整性计数。
     返回：list[dict]，字段与 scripts/ca_sources.collect_traces 完全一致。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     traces = []
-    parse_stats = {"parse_failures": 0, "read_failures": 0}
+    parse_stats = stats if stats is not None else {"parse_failures": 0, "read_failures": 0}
+    parse_stats.setdefault("parse_failures", 0)
+    parse_stats.setdefault("read_failures", 0)
     for f in _iter_jsonl_files(root):
         file_traces, _ = _parse_claude_file(
             f, start_date, end_date, stats=parse_stats, strict=strict
         )
         traces.extend(file_traces)
     traces.sort(key=lambda x: x.get("started_at") or "")
+    if parse_stats["parse_failures"] or parse_stats["read_failures"]:
+        print(
+            "[WARN] Claude Code trace 采集数据不完整："
+            f"跳过 {parse_stats['parse_failures']} 条坏行、"
+            f"{parse_stats['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
     return traces
 
 

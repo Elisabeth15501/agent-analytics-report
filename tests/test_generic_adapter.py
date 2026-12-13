@@ -403,3 +403,25 @@ def test_detect_hints_no_openclaw_by_default(tmp_path, monkeypatch):
     assert called == []
     assert G.detect_hints(tmp_path, probe_openclaw=True)["openclaw"]["found"] is True
     assert len(called) == 1
+
+
+@allure.feature("通用适配器")
+@allure.title("OpenCode 会话级 token 不因 JOIN 多条消息而倍增")
+def test_opencode_session_tokens_not_multiplied(tmp_path):
+    path = tmp_path / "opencode_multi.db"
+    con = sqlite3.connect(str(path))
+    con.execute("CREATE TABLE session_v2 (id TEXT, tokens_input INTEGER, "
+                "tokens_output INTEGER, tokens_reasoning INTEGER, "
+                "tokens_cache_read INTEGER, tokens_cache_write INTEGER, time_created INTEGER)")
+    con.execute("CREATE TABLE session_message (id TEXT, session_id TEXT, data TEXT, "
+                "time_created INTEGER)")
+    con.execute("INSERT INTO session_v2 VALUES ('s1',100,20,0,5,0,?)", (1771322400000,))
+    for n in range(3):
+        con.execute("INSERT INTO session_message VALUES (?, 's1', '{}', ?)",
+                    ("m%d" % n, 1771322400000 + n * 1000))
+    con.commit()
+    traces = G._read_opencode_current(con, "2026-02-16", "2026-02-18")
+    con.close()
+    assert len(traces) == 1, "一个会话只应产出一条 trace"
+    assert traces[0]["input_tokens"] == 100
+    assert traces[0]["output_tokens"] == 20

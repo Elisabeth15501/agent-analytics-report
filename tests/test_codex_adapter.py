@@ -133,7 +133,7 @@ def test_parse_turn_completed_to_trace(codex_home):
     assert t["raw_model"] == f"{CODEX_CHANNEL}:gpt-5-codex"
     assert t["input_tokens"] == 2000
     assert t["output_tokens"] == 500
-    assert t["total_tokens"] == 7500, "raw total 应含缓存读（透明口径，A1 修复；2000+500+5000）"
+    assert t["total_tokens"] == 2500, "cached_input_tokens 是 input_tokens 子集，raw total 不得重复计入（2000+500）"
     assert t["cached_tokens"] == 5000, "cached 应等于 cached_input_tokens"
     assert t["_reasoning_output_tokens"] == 128
     assert t["call_count"] == 1
@@ -356,7 +356,7 @@ def test_cli_source_codex_end_to_end(codex_home, tmp_path):
     assert len(d["traces"]) == 2
     assert len(d["sessions"]) == 1
     s = d["summary"]
-    assert s["total_tokens"] == (4000 + 900 + 2000) + (6000 + 300), "raw total 应含缓存读（A1 修复）"
+    assert s["total_tokens"] == (4000 + 900) + (6000 + 300), "raw total 不重复计入 cached_input_tokens"
     assert s["total_cost"] > 0
     assert s["total_effective_cost"] <= s["total_cost"] + 1e-9
     assert all(m["channel"] == CODEX_CHANNEL for m in d["model_exec_stats"])

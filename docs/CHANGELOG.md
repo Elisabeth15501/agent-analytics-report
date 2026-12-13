@@ -3,6 +3,24 @@
 本文件记录 Agent 用量分析报告（agent-analytics-report）的版本变更。
 
 
+## [2.0.2] — 2026-12-13
+### 第三轮安全扫描收敛：权限声明、token 计数与入口一致性
+
+2.0.1 的 ClawHub 复核仍为 `fail / suspicious`，9 条 SkillSpector 发现已逐条回源码核实并修复。
+本版只修正确性、口径披露与声明一致性，不改变计价规则与对外报告格式。
+
+- **权限声明**：frontmatter 新增 `permissions` 最小能力清单（env / file_read / file_write /
+  network / shell），`allowed-tools` 补 `WebFetch`，覆盖扫描器在 claude_code / official_usage
+  中检测到的能力。
+- **token 计数正确性**：Codex 的 `cached_input_tokens` 是 `input_tokens` 子集，
+  `total_tokens` 不再重复相加；generic OpenCode 两个 SQLite reader 对会话级 token 去重，
+  每个会话只产出一条 trace，避免按 JOIN 出的消息数倍增。
+- **脏数据披露**：WorkBuddy trace 解析失败 / 不可读文件分别计数，经 `stats → source_meta → meta`
+  进入报告顶部提示；Claude Code 独立 trace 采集器接受 `stats` 回写并在 stderr 告警。
+- **入口一致性**：`analyze_tokens.py` 实时模式改走宿主感知 `auto` 分发链，新增 `--source`，
+  不再硬编码 WorkBuddy；示例中的月报命令去掉无条件 `--output`，改为显式 opt-in。
+- 版本号五处同步至 2.0.2；发布一致性门禁 `test_version_parity` 通过。
+
 ## [2.0.1] — 2026-12-13
 ### 安全扫描复核：声明—行为一致性、数据完整性与权限边界
 

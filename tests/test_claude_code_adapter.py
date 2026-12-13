@@ -462,6 +462,22 @@ def test_claude_read_failures_and_zero_drift(projects_root):
 
 @allure.feature("Claude Code 适配器")
 @allure.story("数据完整性")
+@allure.title("独立 trace 采集器把完整性计数交给调用方并显式告警")
+def test_claude_trace_api_exposes_stats(projects_root, capsys):
+    (projects_root / "-Users-t-proj" / "dirty3.jsonl").write_text(
+        "{ broken\n", encoding="utf-8"
+    )
+    stats = {}
+    traces = collect_claude_code_traces(
+        "2026-02-01", "2026-02-28", stats=stats
+    )
+    assert traces == []
+    assert stats["parse_failures"] == 1
+    assert "[WARN]" in capsys.readouterr().err
+
+
+@allure.feature("Claude Code 适配器")
+@allure.story("数据完整性")
 @allure.title("完整性计数经 CLI 进入报告 meta 与顶部提示")
 def test_claude_completeness_in_report(projects_root, tmp_path):
     (projects_root / "-Users-t-proj" / "dirty2.jsonl").write_text(
@@ -491,3 +507,19 @@ def test_claude_completeness_in_report(projects_root, tmp_path):
             assert json.loads(r2.stdout)["meta"]["parse_failures"] == 1
         else:
             assert "数据完整性提示" in r2.stdout, f"{fmt} 报告缺少数据完整性提示"
+
+
+@allure.feature("采集层")
+@allure.story("数据源一致性")
+@allure.title("analyze_tokens 实时模式使用宿主感知分发，不硬编码 WorkBuddy")
+def test_analyze_tokens_live_uses_dispatch(projects_root):
+    env = dict(os.environ)
+    env["CLAUDE_PROJECTS_DIR"] = str(projects_root)
+    env["PYTHONPATH"] = str(SKILL_DIR) + os.pathsep + str(SCRIPTS_DIR)
+    r = subprocess.run(
+        [PY, str(SCRIPTS_DIR / "analyze_tokens.py"), "--source", "claude-code",
+         "--start", "2026-02-01", "--end", "2026-02-28"],
+        env=env, capture_output=True, text=True, encoding="utf-8", cwd=str(SKILL_DIR),
+    )
+    assert r.returncode == 0, r.stderr[-800:]
+    assert "实时分析数据源：claude-code" in r.stderr

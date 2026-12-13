@@ -472,7 +472,17 @@ def _read_opencode_current(conn, start_date, end_date, tokenizer=None):
         "JOIN session_message m ON m.session_id = s.id"
     ).fetchall()
     traces = []
-    for sid, ti, to, _reasoning, cr, _cw, ts, model in rows:
+    # session_v2 的 token 是**会话级累计值**；JOIN 每条 message 都会重复同一组数字。
+    # 每个会话只取最早一条消息的代表值，避免按消息数倍增用量、也避免把整会话用量
+    # 归到某条消息的日期上。
+    first_by_session = {}
+    for row in rows:
+        sid = row[0]
+        ts = row[6]
+        prev = first_by_session.get(sid)
+        if prev is None or _to_int(ts) < _to_int(prev[6]):
+            first_by_session[sid] = row
+    for sid, ti, to, _reasoning, cr, _cw, ts, model in first_by_session.values():
         date = _date_of(ts)
         if not date or not (start_date <= date <= end_date):
             continue
@@ -493,7 +503,15 @@ def _read_opencode_legacy(conn, start_date, end_date, tokenizer=None):
         "JOIN message m ON m.session_id = s.id"
     ).fetchall()
     traces = []
-    for sid, ti, to, ts, model in rows:
+    # 同 opencode_current：session.prompt_tokens / completion_tokens 是会话级累计值，
+    # 不能对每条 message 重复计一次。每个会话只保留最早消息的代表行。
+    first_by_session = {}
+    for row in rows:
+        sid, ts = row[0], row[3]
+        prev = first_by_session.get(sid)
+        if prev is None or _to_int(ts) < _to_int(prev[3]):
+            first_by_session[sid] = row
+    for sid, ti, to, ts, model in first_by_session.values():
         date = _date_of(ts)
         if not date or not (start_date <= date <= end_date):
             continue

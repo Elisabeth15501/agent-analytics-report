@@ -71,7 +71,9 @@ def collect_workbuddy_bundle(start_date, end_date, task_classifier):
     sid_to_rawmodel = {
         s["id"]: (s.get("model") or "default") for s in db_data["sessions"]
     }
-    traces = collect_traces(start_date, end_date, sid_to_rawmodel)
+    # trace 完整性计数：初采 / 重采各扫一遍，重采前清零，避免同一坏行被记两次。
+    trace_stats = {"parse_failures": 0, "read_failures": 0}
+    traces = collect_traces(start_date, end_date, sid_to_rawmodel, stats=trace_stats)
 
     # ── 步骤 1：补全会话 ──
     # 窗口内有 trace 但创建于窗口外的会话，确保 token 统计能关联到任务类型。
@@ -120,7 +122,10 @@ def collect_workbuddy_bundle(start_date, end_date, task_classifier):
     # 导致通道误判（如 hy3 网关会话里的 deepseek-v4-pro 被错归、或反之）。
     for s in db_data["sessions"]:
         sid_to_rawmodel.setdefault(s["id"], s.get("model") or "default")
-    traces = collect_traces(start_date, end_date, sid_to_rawmodel)
+    trace_stats.update(parse_failures=0, read_failures=0)
+    traces = collect_traces(start_date, end_date, sid_to_rawmodel, stats=trace_stats)
+    # 零漂移：无异常时不写这两项；有异常才进 meta，由三格式报告顶部横幅披露。
+    source_meta = {k: v for k, v in trace_stats.items() if v}
 
     skill_usage = collect_skill_usage(start_date, end_date)
     outputs, memory_logs = collect_session_outputs(start_date, end_date)
@@ -137,7 +142,7 @@ def collect_workbuddy_bundle(start_date, end_date, task_classifier):
         memory_logs=memory_logs,
         task_types=task_types,
         cost_supported=True,
-        source_meta={},
+        source_meta=source_meta,
     )
 
 

@@ -36,6 +36,10 @@ python scripts/generate_report.py --period week --output 使用情况报告.md
 用户说：**「生成 7 月的 Agent 使用报告」**
 
 ```bash
+# 只出报告，不写盘
+python scripts/generate_report.py --start 2026-07-01 --end 2026-07-31
+
+# 只有用户明确要留存时，才写到用户指定的路径
 python scripts/generate_report.py --start 2026-07-01 --end 2026-07-31 --output 七月报告.md
 ```
 
