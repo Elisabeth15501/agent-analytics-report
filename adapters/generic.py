@@ -74,15 +74,16 @@ def map_otel_attrs(obj):
 # ── 路径解析与布局探测 ─────────────────────────────────────────────────────
 
 def resolve_generic_home(env=None):
-    """通用源根目录：环境变量优先；默认一个**保守且不存在的**目录。
+    """通用源根目录：只认显式环境变量 GENERIC_HOME；未指定返回 None。
 
-    默认不指向 ~/.workbuddy / ~/.claude 等已覆盖目录，避免通用源与专用源重复计数。
+    通用源按最小权限只读取用户显式授权的根目录，不提供隐式默认目录；
+    这样 auto 宿主识别失败时的兜底也不会擅自扫描任何本地路径。
     """
     environ = os.environ if env is None else env
     raw = environ.get(GENERIC_HOME_ENV)
     if raw:
         return Path(raw).expanduser()
-    return Path.home() / ".generic-agent"
+    return None
 
 
 def resolve_generic_projects_root(home=None, env=None):
@@ -90,7 +91,8 @@ def resolve_generic_projects_root(home=None, env=None):
     raw = environ.get(GENERIC_PROJECTS_DIR_ENV)
     if raw:
         return Path(raw).expanduser()
-    return (home or resolve_generic_home(environ)) / "projects"
+    base = home or resolve_generic_home(environ)
+    return (base / "projects") if base else None
 
 
 def _walk_files(root: Path, suffixes, max_depth=3):
@@ -152,10 +154,20 @@ def detect_hints(home=None, env=None, probe_openclaw=False):
     """
     root = home or resolve_generic_home(env)
     projects = resolve_generic_projects_root(root, env)
+    if not root and not projects:
+        return {
+            "home": None, "projects": None, "jsonl": [], "sqlite": [], "layout": "empty",
+            "note": "未显式指定 GENERIC_HOME / GENERIC_PROJECTS_DIR，不扫描任何本地路径",
+            "openclaw": {
+                "found": False, "preferred": None, "sqlite": None, "jsonl": [],
+                "note": "OpenClaw 探测默认关闭；传 probe_openclaw=True 显式启用",
+            },
+        }
     jsonl_files = sorted(_walk_files(projects, JSONL_SUFFIXES))
     sqlite_files = sorted(_walk_files(root, SQLITE_SUFFIXES))
     return {
-        "home": str(root),
+        "home": str(root) if root else None,
+        "projects": str(projects) if projects else None,
         "projects": str(projects),
         "jsonl": [str(p) for p in jsonl_files],
         "sqlite": [str(p) for p in sqlite_files],
@@ -685,6 +697,18 @@ def collect_generic(start_date, end_date, home=None, env=None, tokenizer=None):
     environ = os.environ if env is None else env
     root = home or resolve_generic_home(environ)
     projects = resolve_generic_projects_root(root, environ)
+    if not root and not projects:
+        note = "未显式指定 GENERIC_HOME / GENERIC_PROJECTS_DIR，未读取任何本地路径"
+        print(f"[WARN] 通用数据源：{note}", file=sys.stderr)
+        return [], {
+            "sessions": [],
+            "automation_runs": [],
+            "session_credits": [],
+            "skill_usage": {"skills": {}, "active_days": []},
+            "outputs": [],
+            "memory_logs": {},
+            "_meta": {"note": note, "collected_paths": [], "skipped_bad_lines": 0},
+        }
     jsonl_paths = sorted(_walk_files(projects, JSONL_SUFFIXES))
     sqlite_paths = sorted(_walk_files(root, SQLITE_SUFFIXES))
 

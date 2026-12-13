@@ -6,7 +6,8 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 | 版本 | 日期 | 主题 | GitHub Release |
 |---|---|---|---|
-| **v2.0.3** | 2026-12-13 | 第四轮扫描收敛：权限覆盖 + 去除外传端点 + Codex 脏数据 + OpenCode 会话日期归属 | 待发布（未创建 tag） |
+| **v2.0.4** | 2026-12-13 | 第五轮扫描收敛：会话 ID 路径边界 + generic 无隐式根 + 模型发现按报告窗口 | 待发布（未创建 tag） |
+| **v2.0.3** | 2026-12-13 | 第四轮扫描收敛：权限覆盖 + 去除外传端点 + Codex 脏数据 + OpenCode 会话日期归属 | [tag/v2.0.3](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.3) |
 | **v2.0.2** | 2026-12-13 | 第三轮扫描收敛：权限声明 + Codex/OpenCode token 计数 + WorkBuddy 脏数据披露 + analyze_tokens 宿主感知 | [tag/v2.0.2](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.2) |
 | **v2.0.1** | 2026-12-13 | 安全扫描复核补丁：Claude/generic/官方导出数据完整性 + 声明—行为一致性 + 权限边界；2.0.0 平台不可覆盖故升补丁版 | [tag/v2.0.1](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.1) |
 | **v2.0.0** | 2026-12-08 | 计费口径归位（custom-local 不再继承平台限免，行为变更）+ 六源与宿主感知 auto + Claude 双计费口径 + Hy4 flash 限免延至 12-31；版本升 2.0.0 | [tag/v2.0.0](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.0) |
@@ -46,6 +47,10 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 ---
 
+## v2.0.4 — 2026-12-13
+
+2.0.3 的 ClawHub 复核为 `fail / suspicious`：AIG T09 一条（会话 ID 未校验可把 transcript 读取重定向出归档目录）+ SkillSpector 三条（generic 隐式默认根、两处模型发现命令无界或用文件修改时间近似报告窗口）。本版逐条修复：会话 ID 白名单与解析后边界校验；generic 只认显式 `GENERIC_HOME`；模型发现改为按 `--start/--end` 只读采集。计价与报告数值口径不变。
+
 ## v2.0.3 — 2026-12-13
 
 ClawHub 对 2.0.2 的复核为 `fail / suspicious`（8 条发现）。本版逐条回源码核实后修复：

@@ -95,8 +95,15 @@ def _report(tmp_path, data, fmt="markdown"):
 def test_generic_home_resolution(gen_home, monkeypatch):
     assert G.resolve_generic_home() == gen_home
     assert G.resolve_generic_projects_root() == gen_home / "projects"
-    monkeypatch.delenv("GENERIC_HOME")
-    assert G.resolve_generic_home().name == ".generic-agent"
+    monkeypatch.delenv("GENERIC_HOME", raising=False)
+    monkeypatch.delenv("GENERIC_PROJECTS_DIR", raising=False)
+    assert G.resolve_generic_home() is None, "通用源不得提供隐式默认根目录"
+    assert G.resolve_generic_projects_root() is None
+    hints = G.detect_hints()
+    assert hints["layout"] == "empty" and hints["jsonl"] == [] and hints["sqlite"] == []
+    traces, db = G.collect_generic("2026-01-01", "2026-01-31")
+    assert traces == [] and db["sessions"] == []
+    assert "未读取任何本地路径" in db["_meta"]["note"]
 
 
 @allure.feature("通用适配器")

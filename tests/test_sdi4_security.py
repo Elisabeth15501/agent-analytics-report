@@ -177,3 +177,37 @@ def test_build_model_cost_chart_escapes_model_name():
     # 转义后的形态必须存在：< / > / 引号均被 html.escape 处理
     assert '&lt;script&gt;alert(1)&lt;/script&gt;' in html_out
 
+
+# ── 会话 ID 路径逃逸 ───────────────────────────────────────────────────
+
+@allure.feature("安全加固（回应 ClawHub need review）")
+@allure.story("AIG T09 会话路径逃逸")
+@allure.title("session_id 不得把 transcript 读取重定向到归档目录之外")
+def test_session_id_cannot_escape_archive(tmp_path, monkeypatch):
+    """会话 ID 来自本地数据库，必须是纯文件名片段，不得解析为越界路径。"""
+    import ca_sources
+
+    cwd = "C:/Users/elisa/test"
+    projects = tmp_path / "projects"
+    project = projects / ca_sources._transform_cwd(cwd)
+    project.mkdir(parents=True)
+    sessions = tmp_path / "sessions"
+    sessions.mkdir()
+    secret = tmp_path / "secret.jsonl"
+    secret.write_text('{"type": "message", "content": "SENTINEL"}', encoding="utf-8")
+    good = project / "abc-123.jsonl"
+    good.write_text('{"type": "message", "content": "OK"}', encoding="utf-8")
+    (sessions / "42.json").write_text(
+        '{"sessionId": "../../secret"}', encoding="utf-8"
+    )
+
+    monkeypatch.setattr(ca_sources, "PROJECTS_DIR", projects)
+    monkeypatch.setattr(ca_sources, "SESSIONS_DIR", sessions)
+
+    assert ca_sources._find_session_jsonl("abc-123", cwd) == good
+    for bad in ("../secret", "..\\secret", str(secret), "a/b", ".", "..", "", "x" * 129):
+        assert ca_sources._find_session_jsonl(bad, cwd) is None, bad
+    # 旧体系里被篡改的 sessionId 同样不得越界
+    assert ca_sources._find_session_jsonl("42", cwd) is None
+    assert ca_sources.get_session_content("../secret", cwd, max_chars=200) == ""
+

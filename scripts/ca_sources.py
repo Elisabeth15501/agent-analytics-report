@@ -592,20 +592,53 @@ def _transform_cwd(cwd):
     """cwd 路径 → projects 目录名（与 WorkBuddy 对话存档命名一致）"""
     return "c-" + cwd.replace(":", "").lower().replace("\\", "-").replace("/", "-")
 
+def _is_safe_session_id(value):
+    """会话 ID 只能是纯文件名片段；拒绝分隔符、点段与绝对路径。
+
+    session_id 来自本地会话数据库，若被写入 '../x' 或 '/etc/x'，直接拼路径会
+    跳出会话归档目录读取任意文件，进而把无关内容带进分类或（显式启用 LLM 时）
+    发往用户端点。这里是唯一的入口校验点。
+    """
+    if not isinstance(value, str) or not value or len(value) > 128:
+        return False
+    if value in {".", ".."} or any(c in value for c in ("/", "\\", "\x00")):
+        return False
+    return all(ch.isalnum() or ch in "-_" for ch in value)
+
+
+def _session_file_within(base, filename):
+    """在 base 下解析候选文件；越界（含符号链接）一律返回 None。"""
+    try:
+        cand = (base / filename).resolve()
+        if not cand.is_relative_to(base.resolve()):
+            return None
+    except (OSError, ValueError):
+        return None
+    return cand if cand.exists() else None
+
+
 def _find_session_jsonl(session_id, cwd):
-    """根据 session id 与 cwd 定位对话 transcript JSONL 文件，失败返回 None"""
+    """根据 session id 与 cwd 定位对话 transcript JSONL 文件，失败返回 None。
+
+    session_id 必须先通过纯文件名片段校验；所有候选路径再经 base 边界确认，
+    防止被篡改的会话 ID 把读取重定向到归档目录之外。
+    """
+    if not _is_safe_session_id(session_id):
+        return None
+    project_dir = _transform_cwd(str(cwd or ""))
+    filename = session_id + ".jsonl"
     # 1. 直接路径：projects/<cwd哈希>/<id>.jsonl（近期 session id 即 UUID）
-    cand = PROJECTS_DIR / _transform_cwd(cwd) / f"{session_id}.jsonl"
-    if cand.exists():
+    cand = _session_file_within(PROJECTS_DIR / project_dir, filename)
+    if cand:
         return cand
     # 2. 旧体系：numeric id → SESSIONS_DIR/<id>.json 取 UUID 再定位
-    sj = SESSIONS_DIR / f"{session_id}.json"
-    if sj.exists():
+    sj = _session_file_within(SESSIONS_DIR, session_id + ".json")
+    if sj:
         try:
             uuid = json.loads(sj.read_text(encoding="utf-8")).get("sessionId")
-            if uuid:
-                cand = PROJECTS_DIR / _transform_cwd(cwd) / f"{uuid}.jsonl"
-                if cand.exists():
+            if _is_safe_session_id(uuid):
+                cand = _session_file_within(PROJECTS_DIR / project_dir, uuid + ".jsonl")
+                if cand:
                     return cand
         except (json.JSONDecodeError, OSError):
             pass
@@ -614,10 +647,10 @@ def _find_session_jsonl(session_id, cwd):
     #    只对一级子目录做 exact-name 匹配，找到即返回，找不到返回 None（不做更深递归）。
     if PROJECTS_DIR.is_dir():
         for sub in sorted(PROJECTS_DIR.iterdir()):
-            if not sub.is_dir():
+            if not sub.is_dir() or sub.is_symlink():
                 continue
-            cand = sub / f"{session_id}.jsonl"
-            if cand.exists():
+            cand = _session_file_within(sub, filename)
+            if cand:
                 return cand
     return None
 
