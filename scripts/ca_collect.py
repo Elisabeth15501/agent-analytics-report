@@ -12,7 +12,8 @@
   collect_workbuddy_bundle(start_date, end_date, task_classifier) -> CollectionBundle
 
 设计红线：
-  * 只采集、不写盘、不联网（唯一写盘点仍在门面 emit）；
+  * 只采集、不写盘；默认完全离线，仅当用户显式启用并确认 LLM 分类器时，
+    由分类器发起出站请求（唯一写盘点仍在门面 emit）；
   * auto 探测与 tokens-only 强制留在 main（:323–335），本模块收到的 args.source 必为具体源名；
   * result JSON 的键顺序不受影响——CollectionBundle 只在步骤函数间传递，不进 JSON。
 """
@@ -152,7 +153,7 @@ def collect_from_source(args, start_date, end_date, task_classifier):
     输出:
         CollectionBundle —— 11 字段全部填好，交给下游统计层（ca_analytics/ca_billing）。
     副作用:
-        仅 stderr 的 [INFO] 采集摘要；不写盘、不联网。
+        仅 stderr 的 [INFO] 采集摘要；不写盘。默认离线，显式确认 LLM 分类器时该分类器可出站。
     调用关系:
         main → collect_from_source → (各 adapters.collect_<agent> |
         collect_workbuddy_bundle) → CollectionBundle → build_result_skeleton。

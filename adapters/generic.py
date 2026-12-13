@@ -56,7 +56,7 @@ OTEL_ATTR_ALIASES = {
 # 敏感表：表名出现在 sqlite_master 是允许的（只读名字），但绝不 SELECT 其内容。
 SENSITIVE_TABLES = frozenset({
     "credential", "credentials", "account", "accounts", "token", "tokens",
-    "secret", "secrets", "auth", "auth_tokens", "api_keys", "keychain",
+    "secret", "secrets", "auth", "auth_tokens", "api_keys",
 })
 
 SQLITE_SUFFIXES = frozenset({".db", ".sqlite", ".sqlite3", ".vscdb"})
@@ -663,7 +663,11 @@ def collect_generic(start_date, end_date, home=None, env=None, tokenizer=None):
         "sqlite_profiles": profiles,
         "sqlite_errors": sqlite_errors,
         "otel_pin": OTEL_PIN_COMMIT,
-        "openclaw_layout": detect_openclaw_layout(env=environ),
+        "openclaw_layout": detect_openclaw_layout(env=environ)
+        if environ.get("GENERIC_OPENCLAW_PROBE") == "1" else {
+            "found": False, "preferred": None, "sqlite": None, "jsonl": [],
+            "note": "OpenClaw 探测默认关闭；设置 GENERIC_OPENCLAW_PROBE=1 显式启用",
+        },
     }
     db_data = {
         "sessions": _derive_sessions(traces),

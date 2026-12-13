@@ -4,15 +4,16 @@ slug: agent-analytics-report
 version: 2.0.0
 metadata: metadata.json
 requires: ["python3"]
+allowed-tools: ["Read", "Write", "Bash"]
 displayName: Agent 用量分析报告
 summary: 生成 Agent 用量与成本分析报告（日/周/月/年）：Token 消耗、任务类型、技能与自动化运行一目了然，异常自动预警。支持一句话触发（指 Agent 用量 / 成本 / Token 类报告）：生成（Agent）周报 / 月报 / 年报 / 日报。支持 WorkBuddy / Claude Code / Codex CLI / 千问办公 / 百度搭子（仅本地会话）/ generic 通用入口共六种数据源，--source 切换。
 description: |
-  Agent 用量分析报告生成器（支持日/周/月/年）。从本地数据源（traces、workbuddy.db、usage-log.json、会话目录）采集 Agent 使用数据，一键生成可读、可分享的多格式报告。数据源用 --source 切换：workbuddy（默认，读 ~/.workbuddy/）/ claude-code（读 ~/.claude/projects/ 的 JSONL 会话日志）/ codex（读 ~/.codex/sessions/ 的 rollout JSONL）/ qwenwork（读千问办公 ~/.qwenworkcn/ 的转录 + 调用日志 + agents.db，**在千问办公里跑就用它**）/ dumate（百度搭子专用 OpenCode SQLite reader，读 qianfan_desk_xdg/<hash>/data/opencode/opencode.db，支持 DUMATE_DB_PATH 覆盖；**本应用只录入本地会话数据**，SUPPORTS_COST=False 零金额 tokens-only）/ generic（通用入口，读显式根目录 JSONL/SQLite，零金额 tokens-only，auto 兜底）；更多 Agent 可扩展（详见 docs/ADAPTERS.md）。
+  Agent 用量分析报告生成器（支持日/周/月/年）。从本地数据源（traces、workbuddy.db、usage-log.json、会话目录）采集 Agent 使用数据，一键生成可读、可分享的多格式报告。数据源用 --source 切换：auto（默认，按宿主感知自动识别，识别失败走 generic；显式 --source 完全绕过探测）/ workbuddy（读 ~/.workbuddy/）/ claude-code（读 ~/.claude/projects/ 的 JSONL 会话日志）/ codex（读 ~/.codex/sessions/ 的 rollout JSONL）/ qwenwork（读千问办公 ~/.qwenworkcn/ 的转录 + 调用日志 + agents.db，**在千问办公里跑就用它**；token 为字符估算、金额是按官方直连单价给出的 API 等价估算并标注低置信度，不可当订阅账单对账）/ dumate（百度搭子专用 OpenCode SQLite reader，读 qianfan_desk_xdg/<hash>/data/opencode/opencode.db，支持 DUMATE_DB_PATH 覆盖；**本应用只录入本地会话数据**，SUPPORTS_COST=False 零金额 tokens-only）/ generic（通用入口，读显式根目录 JSONL/SQLite，零金额 tokens-only，auto 兜底）；更多 Agent 可扩展（详见 docs/ADAPTERS.md）。
 
   触发方式：当用户说「生成（Agent）周报 / 月报 / 年报 / 日报」「帮我出一份本周使用报告」「统计下这个月的 token 消耗」等、**且语境指向 Agent 用量 / 成本 / Token 时**触发，无需手动指定参数；若用户要的是通用周报 / 月报 / 财务报表，应先澄清数据源再采集。也可用 --period / --days / --start / --end 自定义周期与日期范围。
 
   报告包含：
-  - Token 消耗与成本：按实际计费模型对账，跟后台账单一致（⚠️ 千问办公等服务端不回传 token 的数据源除外：该源 token 为字符估算、金额一律以 `tokens_only` 呈现，估算值不可用于对账，见数据源表）；每日趋势、缓存占比、成本货币化
+  - Token 消耗与成本：按实际计费模型对账，跟后台账单一致（⚠️ 千问办公等服务端不回传 token 的数据源除外：该源 token 为字符估算、金额是按官方直连单价给出的 API 等价估算并带低置信度标注，不可当订阅账单对账，见数据源表）；每日趋势、缓存占比、成本货币化
   - 任务与技能：这段时间主要在干哪类活、哪些技能被反复调用
   - 自动化运行：每个任务跑了几次、成功还是失败、失败浪费了多少钱
   - 异常检测：成本 + Token 双口径，免费期高流量也不漏报；脏数据显式警告

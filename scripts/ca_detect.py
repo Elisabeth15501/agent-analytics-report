@@ -180,7 +180,10 @@ def detect_source(explicit="auto", *, roots=None, env=None, report=True, skill_r
             "explicit": True,
             "hits": {},
             "skipped": [],
-            "openclaw": _openclaw_layout(roots.get("openclaw")),
+            "openclaw": {
+                "found": False, "preferred": None, "sqlite": None,
+                "jsonl": [], "note": "显式 --source 下不执行 OpenClaw 探测",
+            },
             "reason": "explicit",
             "host": None,
             "host_evidence": "",

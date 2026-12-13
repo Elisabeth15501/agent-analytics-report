@@ -64,7 +64,7 @@ _TZ = timezone(timedelta(hours=8))
 _READ_TABLES = ("session", "message")
 _SENSITIVE = (
     "credential", "credentials", "account", "accounts", "token", "tokens",
-    "secret", "secrets", "auth", "auth_tokens", "api_keys", "keychain",
+    "secret", "secrets", "auth", "auth_tokens", "api_keys",
     "control_account",
 )
 
