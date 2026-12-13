@@ -380,15 +380,9 @@ python scripts/collect_usage_data.py --task-classifier llm \
 - 隐私提示：LLM 模式会把会话文本（截断至 1500 字符）发到你指定的端点。本地 Ollama 不出本机，第三方端点请自行评估。
 
 **Q48. 模型单价会自动更新吗？过期了怎么知道？**
-本技能**不自动抓取厂商网页**（合规与稳定性考虑），提供 `scripts/fetch_pricing.py` 半自动更新：
-```bash
-# 拉取你自备的定价镜像（URL 或本地 JSON），校验后产出候选，不直接落盘
-python scripts/fetch_pricing.py --url https://your-mirror/pricing.json
-# 产出 scripts/pricing.candidate.json + pricing-diff.md（接受/拒绝明细）
-# 审核无误后：
-python scripts/fetch_pricing.py --file ./new-prices.json --apply   # 自动备份原文件
-```
-安全机制：单价必须是非负数字；与现价偏差超过 5 倍的条目拒绝（确认无误加 `--force`）；`pricing.local.json` 本地覆盖永不被覆盖。
+本技能**不自动抓取厂商网页**（合规与稳定性考虑），也不把定价维护纳入报告流程。仓库源码中为维护者提供一个独立的 `scripts/fetch_pricing.py`：需要时由维护者手动指定自有镜像或本地 JSON，先出候选与差异供人工审核，确认后才应用；该脚本默认不落盘，且不随发布包分发。终端用户生成报告时完全不需要它。
+
+安全机制：单价必须是非负数字；与现价偏差超过 5 倍的条目会被拒绝（确认无误才放行）；`pricing.local.json` 本地覆盖永不被覆盖。
 
 CI 场景用 `--check --stale-days 30`：定价超过 30 天没更新（看 `pricing.json` 的 `_pricing_rules.updated`）就退出码 1，流水线可以据此提醒你更新。
 

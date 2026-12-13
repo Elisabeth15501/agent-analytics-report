@@ -6,7 +6,8 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 | 版本 | 日期 | 主题 | GitHub Release |
 |---|---|---|---|
-| **v2.0.2** | 2026-12-13 | 第三轮扫描收敛：权限声明 + Codex/OpenCode token 计数 + WorkBuddy 脏数据披露 + analyze_tokens 宿主感知 | 待发布（未创建 tag） |
+| **v2.0.3** | 2026-12-13 | 第四轮扫描收敛：权限覆盖 + 去除外传端点 + Codex 脏数据 + OpenCode 会话日期归属 | 待发布（未创建 tag） |
+| **v2.0.2** | 2026-12-13 | 第三轮扫描收敛：权限声明 + Codex/OpenCode token 计数 + WorkBuddy 脏数据披露 + analyze_tokens 宿主感知 | [tag/v2.0.2](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.2) |
 | **v2.0.1** | 2026-12-13 | 安全扫描复核补丁：Claude/generic/官方导出数据完整性 + 声明—行为一致性 + 权限边界；2.0.0 平台不可覆盖故升补丁版 | [tag/v2.0.1](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.1) |
 | **v2.0.0** | 2026-12-08 | 计费口径归位（custom-local 不再继承平台限免，行为变更）+ 六源与宿主感知 auto + Claude 双计费口径 + Hy4 flash 限免延至 12-31；版本升 2.0.0 | [tag/v2.0.0](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.0) |
 | **v1.9.15** | 2026-10-26 | 消 ClawHub suspicious：B1 隐私措辞精确化（"不写文件"→"默认不写任何文件，除非显式 --output"）+ B2 注释误报收敛（去 thread_id/run- 字面量）；版本号五处同步 | [tag/v1.9.15](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.15) |
@@ -45,6 +46,15 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 ---
 
+## v2.0.3 — 2026-12-13
+
+ClawHub 对 2.0.2 的复核为 `fail / suspicious`（8 条发现）。本版逐条回源码核实后修复：
+
+- 权限声明补全 `env` / `network`；移除 config.json 的 `update_url` 与相关文档，发布包不再含固定外部 URL。
+- 千问办公计价口径、定价维护流程、快速上手覆盖提示、自定义模型有界扫描全部对齐声明。
+- Codex 坏行计数进入报告 meta；OpenCode 会话级 token 按会话创建日归属。
+- 平台不允许覆盖 2.0.2，故以补丁版重发；计价规则与报告格式无变更。
+
 ## v2.0.2 — 2026-12-13
 
 ClawHub 对 2.0.1 的复核为 `fail / suspicious`（9 条发现）。本版逐条回源码核实后修复：

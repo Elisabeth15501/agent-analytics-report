@@ -120,7 +120,7 @@ def test_claude_code_dispatch(mod, monkeypatch):
 def test_codex_dispatch(mod, monkeypatch):
     monkeypatch.setattr(
         _adapter("codex"), "collect_codex",
-        lambda s, e: ([{"date": "2026-11-11", "session_id": "s1"}], _fake_db()),
+        lambda s, e, **kwargs: ([{"date": "2026-11-11", "session_id": "s1"}], _fake_db()),
     )
     b = mod.collect_from_source(_args("codex"), "2026-11-01", "2026-11-30", None)
     _bundle_assert(b)

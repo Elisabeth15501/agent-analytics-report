@@ -138,7 +138,7 @@ def test_sessions_window_filter(monkeypatch):
             return [], dict(out_meta)
         return [], dict(unk_meta)
 
-    def _fake_codex(f, sd, ed):
+    def _fake_codex(f, sd, ed, **kwargs):
         name = _P(f).name
         if name == "in.jsonl":
             return [{"t": 1}], dict(in_meta)

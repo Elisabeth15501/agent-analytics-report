@@ -1,10 +1,10 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 2.0.2
+version: 2.0.3
 metadata: metadata.json
 requires: ["python3"]
-allowed-tools: ["Read", "Write", "Bash", "WebFetch"]
+allowed-tools: ["Read", "Write", "Bash", "WebFetch", "env", "network"]
 permissions:
   env: "读取数据源根覆盖等白名单环境变量，不读取密钥"
   file_read: "本机用户数据目录，只读"
@@ -91,7 +91,7 @@ tags:
    - 命令（默认，输出到终端/stdout，零写盘）：`python scripts/collect_usage_data.py --source <src> --period week`
    - 显式落盘（仅当用户要留存 data.json 时）：加 `--output data.json`；路径由用户控制，会覆盖同名文件。
    - 兜底：trace 未启用 / 目录不存在 → 报错并提示开启 trace 或换 `--source`。
-   - 可选 `--strict`：转录出现坏行或不可读文件时直接报错（默认跳过、并在报告顶部披露条数；qwenwork 与 claude-code 源已接入）。
+   - 可选 `--strict`：转录出现坏行或不可读文件时直接报错（默认跳过、并在报告顶部披露条数；qwenwork / claude-code / codex 源已接入）。
 4. **生成报告**
    - 命令（默认，报告渲染到 stdout）：`python scripts/generate_report.py data.json`（或 `--format html|json`）；实时模式可合并为 `generate_report.py --period week`。
    - 显式落盘（仅当用户要报告文件时）：加 `--output report.md`；路径由用户控制，会覆盖同名文件。
@@ -134,7 +134,7 @@ tags:
 
 `scripts/fetch_pricing.py` 是**独立、手动触发**的定价维护助手（发布者用，非用户采集路径）：默认只出候选与差异报告、不落盘、不抓厂商网页；数据源由你自备。**该脚本不随发布包分发**，仅源码仓库提供，终端用户无需它即可生成报告。
 
-> **关于 `config.json` 的 `update_url`**：仅由 `skillhub upgrade` 在用户**手动升级**时拉取 manifest JSON（GET，无需 token，返回 200 仅含版本号），**报告生成流程永不触发任何网络访问、绝不发送本地数据**。`update_url` 是升级元数据机制，不构成数据外传或远程代码执行证据。
+> **无内置升级端点 / 无遥测**：发布包不含任何固定外部 URL；报告生成与采集全程离线，绝不上传本地数据。
 
 ## 五、扩展与参考（按需查阅，不在此展开）
 - 详细数据源路径、已知偏差、适配器接缝与验收清单：`docs/ADAPTERS.md`

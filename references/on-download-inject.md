@@ -23,7 +23,7 @@
 > 我刚下载了 agent-analytics-report 技能。请帮我把我在 WorkBuddy 里用过的自定义模型（custom-local 自建通道）的单价，按下面步骤加进这个技能的 pricing.local.json，这样以后报告能算出它们的真实花费。
 >
 > 请你照下面做：
-> 1. 扫描我本机 WorkBuddy 数据目录（一般在 `~/.workbuddy` 下的 `workbuddy.db` 和 traces 文件），找出**所有出现过的 `custom-local:xxx` 模型名**。可以用这个命令发现：`grep -rhoE "custom-local:[a-zA-Z0-9._-]+" ~/.workbuddy 2>/dev/null | sort -u`
+> 1. 扫描我本机 WorkBuddy 数据目录（一般在 `~/.workbuddy` 下的 `workbuddy.db` 和 traces 文件），找出**当前报告窗口内出现过的 `custom-local:xxx` 模型名**。为遵守时间窗边界，只在最近 30 天内修改过的 `.jsonl` 转录里查找：`find ~/.workbuddy -type f -name '*.jsonl' -mtime -30 -print0 | xargs -0 grep -hoE "custom-local:[a-zA-Z0-9._-]+" 2>/dev/null | sort -u`；不要对整个目录做无过滤递归搜索。
 > 2. 把找到的自定义模型名列出来给我看。
 > 3. 逐个问我每个模型的 RMB 单价：输入多少钱、输出多少钱（单位：元 / 每百万 tokens，按我接口方的实际账单填，比如自建 DeepSeek、自建开源模型的服务方）。
 > 4. 把它们在定价文件 `（技能目录）/scripts/pricing.local.json` 的 `custom_local` 段写成：`"底层名(去掉 custom-local: 前缀、小写)": {"input": X, "output": Y}`。

@@ -467,14 +467,14 @@ def _collect_jsonl(paths, start_date, end_date, tokenizer=None):
 def _read_opencode_current(conn, start_date, end_date, tokenizer=None):
     rows = conn.execute(
         "SELECT s.id, s.tokens_input, s.tokens_output, s.tokens_reasoning, "
-        "s.tokens_cache_read, s.tokens_cache_write, m.time_created, "
+        "s.tokens_cache_read, s.tokens_cache_write, s.time_created, "
         "json_extract(m.data,'$.modelID') FROM session_v2 s "
         "JOIN session_message m ON m.session_id = s.id"
     ).fetchall()
     traces = []
     # session_v2 的 token 是**会话级累计值**；JOIN 每条 message 都会重复同一组数字。
-    # 每个会话只取最早一条消息的代表值，避免按消息数倍增用量、也避免把整会话用量
-    # 归到某条消息的日期上。
+    # 每个会话只产出一条 trace，日期取会话自身的 time_created（不是某条消息的日期），
+    # 窗口过滤也按会话创建日，避免把跨窗会话的累计用量归到错误的消息日期。
     first_by_session = {}
     for row in rows:
         sid = row[0]
@@ -504,7 +504,7 @@ def _read_opencode_legacy(conn, start_date, end_date, tokenizer=None):
     ).fetchall()
     traces = []
     # 同 opencode_current：session.prompt_tokens / completion_tokens 是会话级累计值，
-    # 不能对每条 message 重复计一次。每个会话只保留最早消息的代表行。
+    # 不能对每条 message 重复计一次；日期与窗口过滤均按会话创建日。
     first_by_session = {}
     for row in rows:
         sid, ts = row[0], row[3]

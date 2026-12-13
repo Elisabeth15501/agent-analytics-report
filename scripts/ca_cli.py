@@ -51,7 +51,7 @@ def build_parser():
     parser.add_argument(
         "--strict", action="store_true",
         help="严格模式：转录 JSONL 出现坏行时直接报错（默认跳过，并在报告顶部"
-        "提示跳过条数；qwenwork / claude-code 源已接入）",
+        "提示跳过条数；qwenwork / claude-code / codex 源已接入）",
     )
     parser.add_argument(
         "--lookup-pricing",

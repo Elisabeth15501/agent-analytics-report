@@ -48,6 +48,8 @@ QWENWORK_HOME=/path/to/.qwenworkcn QWENWORK_DB=/path/to/agents.db \
   python scripts/collect_usage_data.py --source qwenwork --period week -o data.json
 ```
 
+> ⚠️ 上面的 `-o data.json` / `--output report.html` 都是**显式写盘**，会覆盖同名文件。执行前请确认目标路径没有需要保留的内容；只想看结果就不要传这些参数，报告默认渲染到 stdout。
+
 `--source` 与 `--period` / `--days` / `--start` / `--end` 可自由组合，周期语义不变。
 
 ```bash

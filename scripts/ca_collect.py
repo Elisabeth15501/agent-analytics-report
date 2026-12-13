@@ -199,12 +199,15 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         # 适配器产出与 WorkBuddy 同源的 trace / sessions，任务类型已预分类。
         from adapters.codex import collect_codex
 
-        traces, db_data = collect_codex(start_date, end_date)
+        traces, db_data = collect_codex(
+            start_date, end_date, strict=getattr(args, "strict", False)
+        )
         sid_to_rawmodel = {
             s["id"]: (s.get("model") or "default") for s in db_data["sessions"]
         }
         skill_usage = {"skills": {}, "active_days": sorted({t["date"] for t in traces})}
         outputs, memory_logs = ([], {})
+        source_meta.update(db_data.get("_meta") or {})
         task_types = _task_types_from_adapter(db_data, task_classifier)
         print(
             f"[INFO] Codex CLI 数据源：{len(traces)} 条 trace / {len(db_data['sessions'])} 个会话",
@@ -214,8 +217,9 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         # ── 千问办公（QwenWork）数据源 ──
         # 无需 WorkBuddy 环境：读 ~/.qwenworkcn/projects 转录 + logs/runs 调用日志 +
         # agents.db 会话元信息。千问办公上游不回传 token（实测 1167 条
-        # model.response.completed 的四个 token 字段全为 0），故 token 为字符估算、
-        # 档位无公开刊例价 → 成本不计价；调用次数 / 耗时 / 标题 / 档位为真实值。
+        # model.response.completed 的四个 token 字段全为 0），故 token 为字符估算；
+        # 具名模型有公开直连刊例价 → 出 API 等价估值并标低置信度，档位入口无刊例价
+        # 则该行不展示金额；调用次数 / 耗时 / 标题 / 档位为真实值。
         from adapters.qwenwork import collect_qwenwork, SUPPORTS_COST
 
         # 能力声明（不是「这次恰好没单价」）：千问办公在语义上不支持计费维度，
@@ -241,7 +245,8 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         print(
             f"[INFO] 千问办公数据源：{len(traces)} 条 trace / "
             f"{len(db_data['sessions'])} 个会话"
-            f"（{_est}/{len(traces)} 条 token 为字符估算，档位无刊例价故未计价）",
+            f"（{_est}/{len(traces)} 条 token 为字符估算；具名模型按公开直连价"
+            "出 API 等价估值并标低置信度，档位入口无刊例价则不出金额）",
             file=sys.stderr,
         )
     elif args.source == "dumate":

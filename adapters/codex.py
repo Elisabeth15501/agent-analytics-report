@@ -172,19 +172,27 @@ def _stable_pid(seed):
     return int(h[:8], 16)
 
 
-def _read_jsonl_lines(path):
-    """逐行读取 JSONL，容错跳过损坏行（与 collect_traces 的容错一致）。"""
+def _read_jsonl_lines(path, stats=None, strict=False):
+    """逐行读取 JSONL；坏行与不可读文件分别计数，strict 时硬失败。"""
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
-    except (OSError, IOError):
+    except (OSError, IOError) as exc:
+        if stats is not None:
+            stats["read_failures"] = stats.get("read_failures", 0) + 1
+        if strict:
+            raise ValueError(f"{path} 无法读取会话转录：{exc}") from exc
         return
-    for ln in text.splitlines():
+    for lineno, ln in enumerate(text.splitlines(), 1):
         ln = ln.strip()
         if not ln:
             continue
         try:
             yield json.loads(ln)
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError) as exc:
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError(f"{path}:{lineno} 无法解析的 JSONL 行") from exc
             continue
 
 
@@ -218,7 +226,7 @@ def _get(obj, key):
     return None
 
 
-def _parse_codex_file(path, start_date, end_date):
+def _parse_codex_file(path, start_date, end_date, stats=None, strict=False):
     """解析单个 Codex rollout JSONL，产出 (traces, session_meta)。
 
     traces: 本文件内在日期范围内的 turn.completed 用量记录（统一 schema）。
@@ -236,8 +244,12 @@ def _parse_codex_file(path, start_date, end_date):
     # 会话级累计基线：用于 total_token_usage 增量去重，避免把累计快照当逐轮重复计入
     _cum = {}
 
-    for obj in _read_jsonl_lines(path):
+    for obj in _read_jsonl_lines(path, stats=stats, strict=strict):
         if not isinstance(obj, dict):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError(f"{path} 存在非对象 JSONL 行")
             continue
         # 兼容旧版本 item_type 字段
         typ = obj.get("type") or obj.get("item_type") or ""
@@ -421,14 +433,30 @@ def _ms_to_iso(ms):
         return ""
 
 
-def collect_codex_traces(start_date, end_date, sessions_root=None):
-    """读取 Codex 会话历史，返回统一 schema 的 trace 列表（含成本字段）。"""
+def collect_codex_traces(start_date, end_date, sessions_root=None, strict=False,
+                         stats=None):
+    """读取 Codex 会话历史，返回统一 schema 的 trace 列表（含成本字段）。
+
+    stats 可选，回写 parse_failures / read_failures；不传也在 stderr 告警，
+    不静默丢弃完整性计数。
+    """
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     traces = []
+    counters = stats if stats is not None else {"parse_failures": 0, "read_failures": 0}
+    counters.setdefault("parse_failures", 0)
+    counters.setdefault("read_failures", 0)
     for f in _iter_jsonl_files(root, start_date, end_date):
-        file_traces, _ = _parse_codex_file(f, start_date, end_date)
+        file_traces, _ = _parse_codex_file(f, start_date, end_date,
+                                           stats=counters, strict=strict)
         traces.extend(file_traces)
     traces.sort(key=lambda x: x.get("started_at") or "")
+    if counters["parse_failures"] or counters["read_failures"]:
+        print(
+            "[WARN] Codex trace 采集数据不完整："
+            f"跳过 {counters['parse_failures']} 条坏行、"
+            f"{counters['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
     return traces
 
 
@@ -443,12 +471,14 @@ def _session_in_window(meta, file_traces, start_date, end_date):
     return (bool(cd) and start_date <= cd <= end_date) or bool(file_traces)
 
 
-def collect_codex_sessions(start_date, end_date, sessions_root=None):
+def collect_codex_sessions(start_date, end_date, sessions_root=None, strict=False):
     """读取 Codex 会话历史，返回合成 db_data（sessions 已预分类 task_type）。"""
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     sessions = []
+    counters = {"parse_failures": 0, "read_failures": 0}
     for f in _iter_jsonl_files(root, start_date, end_date):
-        file_traces, meta = _parse_codex_file(f, start_date, end_date)
+        file_traces, meta = _parse_codex_file(f, start_date, end_date,
+                                              stats=counters, strict=strict)
         # 契约：仅纳入「created_date 落在窗口内」或「窗口内有 trace」的会话；
         # 越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
         if not _session_in_window(meta, file_traces, start_date, end_date):
@@ -457,14 +487,18 @@ def collect_codex_sessions(start_date, end_date, sessions_root=None):
         meta["task_type"] = classify_task(text)
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
-    return {
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    completeness = {k: v for k, v in counters.items() if v}
+    if completeness:
+        db_data["_meta"] = completeness
+    return db_data
 
 
-def collect_codex(start_date, end_date, sessions_root=None):
+def collect_codex(start_date, end_date, sessions_root=None, strict=False):
     """一次性返回 (traces, db_data)，供 collect_usage_data.py --source codex 直接使用。
 
     隐私边界与 collect_codex_sessions 完全一致：越窗会话（无窗内 trace 且
@@ -474,8 +508,10 @@ def collect_codex(start_date, end_date, sessions_root=None):
     root = Path(sessions_root) if sessions_root else resolve_codex_sessions_root()
     traces = []
     sessions = []
+    counters = {"parse_failures": 0, "read_failures": 0}
     for f in _iter_jsonl_files(root, start_date, end_date):
-        file_traces, meta = _parse_codex_file(f, start_date, end_date)
+        file_traces, meta = _parse_codex_file(f, start_date, end_date,
+                                              stats=counters, strict=strict)
         if not _session_in_window(meta, file_traces, start_date, end_date):
             continue
         traces.extend(file_traces)
@@ -484,8 +520,19 @@ def collect_codex(start_date, end_date, sessions_root=None):
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
     traces.sort(key=lambda x: x.get("started_at") or "")
-    return traces, {
+    if counters["parse_failures"] or counters["read_failures"]:
+        print(
+            "[WARN] Codex 采集数据不完整："
+            f"跳过 {counters['parse_failures']} 条坏行、"
+            f"{counters['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    completeness = {k: v for k, v in counters.items() if v}
+    if completeness:
+        db_data["_meta"] = completeness
+    return traces, db_data
