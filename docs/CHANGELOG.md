@@ -3,6 +3,16 @@
 本文件记录 Agent 用量分析报告（agent-analytics-report）的版本变更。
 
 
+## [2.0.5] — 2026-12-13
+### 第六轮复核：实时报告入口统一到宿主感知分发
+
+2.0.4 的 ClawHub 复核仍为 `fail / suspicious`。核查证据：AIG 的会话路径 finding 已消失；SkillSpector 的 `risk_assessment` 已降为 `score=0 / severity=LOW / max_issue_severity=NONE`，但 issues 数组仍逐字沿用 2.0.3 的旧快照（含已删除的 `~/.generic-agent` 描述）——属平台侧结果未刷新，包内已核实无这些文本。真正的新问题是平台摘要指出的「实时报告快捷方式可为另一应用的报告采到 WorkBuddy 私有会话数据」。
+
+- **`generate_report.py` 实时模式**：新增 `--source`（默认 `auto`），改用 `validate_args → resolve_period_window → collect_from_source → build_result_skeleton` 与主采集器、`analyze_tokens.py` 相同的宿主感知链，不再硬读 `~/.workbuddy`；原有聚合函数与数值口径不变，meta 合并骨架以保留 `source` / `cost_supported` / `parse_failures` 等数据来源标记。
+- **文档同步**：SKILL.md 实时模式示例明确默认 `auto`、可用 `--source` 显式指定。
+- **回归测试**：黑盒验证 `--source generic` 且无显式根时不读任何本地路径、报告 meta.source 正确、stderr 给出数据源与未读盘提示。
+- 版本号五处同步至 2.0.5；一致性与全量测试见发版记录。
+
 ## [2.0.4] — 2026-12-13
 ### 第五轮安全扫描收敛：会话路径边界、通用源显式根与模型发现有界化
 

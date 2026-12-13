@@ -4840,6 +4840,10 @@ def main():
     parser.add_argument(
         "--end", type=str, help="绝对结束日期 YYYY-MM-DD（实时采集时使用）"
     )
+    parser.add_argument(
+        "--source", default="auto",
+        help="实时采集的数据源（默认 auto，宿主感知；显式指定绕过探测）",
+    )
     parser.add_argument("--output", "-o", type=str, help="输出文件路径")
     parser.add_argument(
         "--format",
@@ -4854,18 +4858,41 @@ def main():
         data = json.loads(Path(args.data_file).read_text(encoding="utf-8"))
     else:
         import collect_usage_data as collector
+        from types import SimpleNamespace
 
-        start_date, end_date, period_key, period_label = collector.resolve_date_range(
-            period=args.period, days=args.days, start=args.start, end=args.end
+        from ca_analytics import build_result_skeleton
+        from ca_cli import resolve_period_window, validate_args
+        from ca_collect import collect_from_source
+
+        # 实时模式必须与主采集器 / analyze_tokens.py 走同一条宿主感知分发链；
+        # 硬编码 WorkBuddy 会在别的宿主里误读残留的 ~/.workbuddy 会话数据。
+        live_args = SimpleNamespace(
+            source=args.source,
+            import_official=None,
+            cost_mode="auto",
+            realtime=False,
+            period=args.period,
+            days=args.days,
+            start=args.start,
+            end=args.end,
         )
-        db_data = collector.collect_db_data(start_date, end_date)
-        sid_to_rawmodel = {
-            s["id"]: (s.get("model") or "default") for s in db_data["sessions"]
+        validate_args(live_args)
+        window = resolve_period_window(live_args)
+        bundle = collect_from_source(live_args, window.start, window.end, None)
+        skeleton = build_result_skeleton(live_args, window, bundle)
+        start_date, end_date = window.start, window.end
+        period_key, period_label = window.key, window.label
+        traces = skeleton["traces"]
+        db_data = {
+            "sessions": skeleton["sessions"],
+            "automation_runs": skeleton["automation_runs"],
+            "session_credits": skeleton["session_credits"],
         }
-        traces = collector.collect_traces(start_date, end_date, sid_to_rawmodel)
-        skill_usage = collector.collect_skill_usage(start_date, end_date)
-        outputs, memory_logs = collector.collect_session_outputs(start_date, end_date)
+        skill_usage = skeleton["skill_usage"]
+        outputs = skeleton["outputs"]
+        memory_logs = skeleton["memory_logs"]
         collector.collect_task_types(db_data["sessions"])
+        print(f"[INFO] 实时报告数据源：{live_args.source}", file=sys.stderr)
 
         total_tokens = sum(t["total_tokens"] for t in traces)
         total_input = sum(t["input_tokens"] for t in traces)
@@ -4918,13 +4945,12 @@ def main():
         _session_stats = collector.aggregate_by_session(traces, db_data["sessions"])
         data = {
             "meta": {
+                **skeleton["meta"],
                 "start_date": start_date,
                 "end_date": end_date,
                 "period": period_key,
                 "period_label": period_label,
-                "days": args.days
-                if args.days is not None
-                else collector.PERIOD_DAYS.get(period_key, 7),
+                "days": window.days,
             },
             "traces": traces,
             "sessions": db_data["sessions"],

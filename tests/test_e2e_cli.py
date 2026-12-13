@@ -190,3 +190,28 @@ def test_cli_invalid_format_rejected():
             cwd=str(SKILL_DIR), capture_output=True, text=True,
         )
         assert proc.returncode != 0, "非法 --format 应被 argparse 拒绝（非零退出）"
+
+
+# ── 实时模式数据源分发 ───────────────────────────────────────────────────────
+
+@allure.feature("CLI / 端到端（E2E CLI）")
+@allure.story("实时模式数据源")
+@allure.title("generate_report.py 实时模式走宿主感知，不硬读 WorkBuddy")
+def test_realtime_source_dispatch():
+    """实时报告必须与主采集器共用分发链；显式 generic 且无根时不得读任何本地路径。"""
+    import os
+
+    env = dict(os.environ)
+    env.pop("GENERIC_HOME", None)
+    env.pop("GENERIC_PROJECTS_DIR", None)
+    proc = subprocess.run(
+        [sys.executable, str(GEN), "--source", "generic", "--period", "week",
+         "--format", "json"],
+        cwd=str(SKILL_DIR), capture_output=True, text=True, encoding="utf-8",
+        env=env,
+    )
+    assert proc.returncode == 0, proc.stderr
+    data = json.loads(proc.stdout)
+    assert data["meta"]["source"] == "generic"
+    assert "实时报告数据源：generic" in proc.stderr
+    assert "未读取任何本地路径" in proc.stderr

@@ -1,7 +1,7 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 2.0.4
+version: 2.0.5
 metadata: metadata.json
 requires: ["python3"]
 allowed-tools: ["Read", "Write", "Bash", "WebFetch", "env", "network"]
@@ -93,7 +93,7 @@ tags:
    - 兜底：trace 未启用 / 目录不存在 → 报错并提示开启 trace 或换 `--source`。
    - 可选 `--strict`：转录出现坏行或不可读文件时直接报错（默认跳过、并在报告顶部披露条数；qwenwork / claude-code / codex 源已接入）。
 4. **生成报告**
-   - 命令（默认，报告渲染到 stdout）：`python scripts/generate_report.py data.json`（或 `--format html|json`）；实时模式可合并为 `generate_report.py --period week`。
+   - 命令（默认，报告渲染到 stdout）：`python scripts/generate_report.py data.json`（或 `--format html|json`）；实时模式可合并为 `generate_report.py --period week`，数据源同样默认 `auto`（宿主感知，不会硬读 WorkBuddy），可用 `--source` 显式指定。
    - 显式落盘（仅当用户要报告文件时）：加 `--output report.md`；路径由用户控制，会覆盖同名文件。
    - 兜底：data.json 缺字段 → 提示重跑采集。
 5. **展示结果**：输出 3–5 条核心发现摘要，用 `present_files` 展示完整报告。
