@@ -144,6 +144,16 @@ def test_token_layers_and_missing():
         {"output_tokens": 7}, ""
     )
     assert (inp, out, src, layer, est, missing) == (0, 7, "reported_partial", "L2", False, False)
+    # 有 input + cache 但缺 output：不能因为有缓存就算完整 reported
+    inp, out, cached, src, _layer, est, missing = G._token_fields(
+        {"input_tokens": 10, "cache_read.input_tokens": 2}, ""
+    )
+    assert (inp, out, cached, src, est, missing) == (10, 0, 2, "reported_partial", False, False)
+    # 两侧都有、即使没有缓存也算 reported；显式 0 是真实 0，不是缺测
+    inp, out, _c, src, _layer, est, missing = G._token_fields(
+        {"input_tokens": 0, "output_tokens": 0}, ""
+    )
+    assert (inp, out, src, est, missing) == (0, 0, "reported", False, False)
     inp, _, _, src, layer, est, missing = G._token_fields({}, "你好世界")
     assert src == "estimated_heuristic" and layer == "L4" and est and not missing
     assert inp == G.estimate_tokens("你好世界") == 4

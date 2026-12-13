@@ -6,7 +6,8 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 | 版本 | 日期 | 主题 | GitHub Release |
 |---|---|---|---|
-| **v2.0.5** | 2026-12-13 | 第六轮复核：generate_report.py 实时模式统一宿主感知分发 | 待发布（未创建 tag） |
+| **v2.0.6** | 2026-12-13 | 第七轮扫描收敛：token 完整性标记 + 示例写盘边界 + qwenwork 文档口径 | 待发布（未创建 tag） |
+| **v2.0.5** | 2026-12-13 | 第六轮复核：generate_report.py 实时模式统一宿主感知分发 | [tag/v2.0.5](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.5) |
 | **v2.0.4** | 2026-12-13 | 第五轮扫描收敛：会话 ID 路径边界 + generic 无隐式根 + 模型发现按报告窗口 | [tag/v2.0.4](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.4) |
 | **v2.0.3** | 2026-12-13 | 第四轮扫描收敛：权限覆盖 + 去除外传端点 + Codex 脏数据 + OpenCode 会话日期归属 | [tag/v2.0.3](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.3) |
 | **v2.0.2** | 2026-12-13 | 第三轮扫描收敛：权限声明 + Codex/OpenCode token 计数 + WorkBuddy 脏数据披露 + analyze_tokens 宿主感知 | [tag/v2.0.2](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.2) |
@@ -48,6 +49,10 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 ---
 
+## v2.0.6 — 2026-12-13
+
+2.0.5 复核 `fail / suspicious`：AIG 清零，SkillSpector 三条新锚点（token 完整性标记、示例违规写盘、qwenwork 文档口径过宽）。本版逐条修复：generic `_token_fields` 对齐既有缺测范式；示例二改 stdout 默认、写盘仅在用户指定路径后；qwenwork 文档收窄自动切换的字段来源。平台不允许覆盖 2.0.5，故以补丁版重发；计价与报告数值口径不变。
+
 ## v2.0.5 — 2026-12-13
 
 2.0.4 复核仍为 `fail / suspicious`：AIG finding 已消、SkillSpector 风险分已归零但 issues 快照未刷新；平台摘要指出的真实新问题是实时报告入口硬读 WorkBuddy。本版把 `generate_report.py` 实时模式统一到宿主感知分发链（新增 `--source`，默认 auto），数值口径不变。

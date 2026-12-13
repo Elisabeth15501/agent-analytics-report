@@ -1,7 +1,7 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 2.0.5
+version: 2.0.6
 metadata: metadata.json
 requires: ["python3"]
 allowed-tools: ["Read", "Write", "Bash", "WebFetch", "env", "network"]

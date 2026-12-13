@@ -29,8 +29,10 @@ trace / session schema，复用同一套聚合与报告渲染逻辑，无需 Wor
   → token 只能按**字符启发式估算**（见 estimate_tokens），成本一律 L2 估算级；
   → 千问办公按积分订阅计费，账号级积分无法归因到单个会话，**没有 L1 真值可对账**
     （这是与 WorkBuddy 源 + --import-official 最大的差别）。
-  → 一旦上游开始回传真实 token，本适配器自动改用真实值
-    （见 `_parse_session_file` 里的 `estimated` 判定），无需改代码。
+  → 只有 run 日志（qodercli.log）的 model.response.completed 开始回传真实
+    token 时，本适配器才自动改用真实值（见 `_parse_session_file` 里的
+    `estimated` 判定），无需改代码；JSONL 的 message.usage 即使出现真值
+    也不参与自动切换，因为本机实测它恒为 null、字段口径未验证。
 
 两处噪声数据的处理（否则头条数字会被后台任务占满）
   - `model: "<synthetic>"` 的 assistant 消息是**中断 / 错误的占位**，不是一次真实

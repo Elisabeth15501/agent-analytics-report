@@ -66,8 +66,11 @@ python scripts/generate_report.py --period week --output 本周报告.md
 **技能执行**
 
 ```bash
-python scripts/collect_usage_data.py --period month --output data.json
-python scripts/generate_report.py data.json --output 本月成本分析.md
+# 默认：报告直接输出到终端/stdout，不产生任何中间文件或报告文件
+python scripts/generate_report.py --period month
+
+# 仅当用户指定留存路径时：显式写报告文件（路径由用户控制，会覆盖同名文件）
+python scripts/generate_report.py --period month --output 本月成本分析.md
 ```
 
 **输出示意**

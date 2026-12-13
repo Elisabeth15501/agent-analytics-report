@@ -329,6 +329,8 @@ def _token_fields(usage, text="", tokenizer=None):
     """返回 (input, output, cached, tokens_source, layer, estimated, missing)。
 
     tokenizer 为可选 callable(text) -> int；未提供时不声称有 L3 能力。
+    input/output 任一缺测都标 reported_partial，缺测侧补 0 只用于求和、
+    不代表上游真值；只有两侧都有测量值（含显式 0）才标 reported。
     """
     usage = map_otel_attrs(usage) if isinstance(usage, dict) else {}
     inp = _usage_number(usage, "input_tokens", "prompt_tokens", "gen_ai.usage.input_tokens")
@@ -337,8 +339,10 @@ def _token_fields(usage, text="", tokenizer=None):
         usage, "cache_read.input_tokens", "cache_read_tokens", "cached_tokens",
         "prompt_cache_hit_tokens",
     )
+    # 完整性只看 input/output 两侧是否都在（显式 0 也算在），与
+    # _sqlite_token_fields 同口径；缓存列只是补充信息，缺缓存不等于缺主计量。
     if inp is not None or out is not None:
-        source = "reported" if cached is not None else "reported_partial"
+        source = "reported" if inp is not None and out is not None else "reported_partial"
         return inp or 0, out or 0, cached or 0, source, "L2", False, False
     if tokenizer is not None and text:
         tokens = _to_int(tokenizer(text))

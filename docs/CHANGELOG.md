@@ -3,6 +3,17 @@
 本文件记录 Agent 用量分析报告（agent-analytics-report）的版本变更。
 
 
+## [2.0.6] — 2026-12-13
+### 第七轮扫描收敛：token 完整性标记、示例写盘边界与文档口径
+
+2.0.5 的 ClawHub 复核仍为 `fail / suspicious`（`confidence=medium`、扫描 partial）。逐条回源码核实：AIG finding 已清零；SkillSpector 换了三个新锚点，其中两条经审核 LLM 确认为真问题。
+
+- **token 完整性标记**：`adapters/generic.py` 的 `_token_fields()` 原先用缓存列是否存在判断上报完整性，导致「有 input + cache、缺 output」被标为 `reported`，缺测侧静默补 0。改为与 `_sqlite_token_fields()` 同口径：只有 input/output 两侧都在（显式 0 算真值）才标 `reported`，缺任一侧标 `reported_partial`；缓存有无独立，不再代表主计量完整性。报告数值口径与 `total_cost` 不变。
+- **示例写盘边界**：`examples/skillhub-usage-examples.md` 示例二原先用 `collect_usage_data.py --output data.json` 生成中间文件再写固定名报告，与「只有用户指定输出路径才写盘」冲突。改为默认 stdout 实时模式（`generate_report.py --period month`），仅当用户指定留存路径时才演示 `--output`。
+- **文档口径收窄**：`adapters/qwenwork.py` 模块注释原写「上游回传真实 token 即自动切换」，未限定字段来源；收窄为仅 run 日志 `model.response.completed` 字段参与自动切换，JSONL `message.usage` 因本机实测恒为 null、口径未验证而不参与。审核 LLM 对该条持 `disagreed`，按文档表述过宽处理，不改数值行为。
+- **回归测试**：新增 input+cache 缺 output、两侧显式 0 两组断言；全量测试与门禁见发版记录。
+- 版本号六处同步至 2.0.6；一致性与全量测试见发版记录。
+
 ## [2.0.5] — 2026-12-13
 ### 第六轮复核：实时报告入口统一到宿主感知分发
 
