@@ -273,15 +273,32 @@ def test_missing_required_column(tmp_path):
 
 @allure.feature("官方导出")
 @allure.story("字段解析")
-@allure.title("积分空值/非数字 → 0.0；时间多种格式归一")
+@allure.title("积分空值 → 0.0；非法值拒绝；时间多种格式归一")
 def test_parse_credits_and_timestamp():
     assert parse_credits("") == 0.0
     assert parse_credits("1,234.50") == 1234.5
-    assert parse_credits("abc") == 0.0
+    assert parse_credits(0) == 0.0
     assert parse_credits(None) == 0.0
+    for bad in ("abc", "12abc", "nan", "inf", "1.2.3"):
+        with pytest.raises(ValueError, match="无法解析的积分值"):
+            parse_credits(bad)
     assert parse_timestamp("2026-09-13 23:53:00") == "2026-09-13 23:53:00"
     assert parse_timestamp("2026/09/13 23:53") == "2026-09-13 23:53:00"
     assert parse_timestamp("2026-09-13") == "2026-09-13 00:00:00"
+
+
+@allure.feature("官方导出")
+@allure.story("字段解析")
+@allure.title("非法积分行带行号拒绝导入，不产出残缺的 L1 真值")
+def test_invalid_credits_refuse_official_truth(tmp_path):
+    p = tmp_path / "bad-credits.xlsx"
+    make_xlsx(p, [
+        OLD_HEADER,
+        ["req-1", "12abc", "hy3", "client", "2026-09-13 10:00:00"],
+        ["req-2", "5.71", "hy3", "client", "2026-09-13 11:00:00"],
+    ])
+    with pytest.raises(OfficialUsageError, match="第 2 行.*12abc"):
+        load_official_usage(p)
 
 
 # ──────────────────────────────────────────────────────────────

@@ -1,7 +1,7 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 2.0.0
+version: 2.0.1
 metadata: metadata.json
 requires: ["python3"]
 allowed-tools: ["Read", "Write", "Bash"]
@@ -45,9 +45,9 @@ tags:
 以下规则在**每一次**执行时都必须成立，即使上下文被压缩也不能丢：
 
 1. **只读采集 + 离线优先**：采集阶段只读取本机数据（`~/.workbuddy` 等），默认零网络、不上传。仅当用户**显式传入** `--pricing-api` / `--task-llm-endpoint` 时才访问**用户自己的**端点；`--lookup-pricing online` 只本地拼接搜索链接、**不发请求**。绝不接受从 trace / 会话内容派生的 URL（防 SSRF）。
-2. **写文件必须用户逐条确认**：只有 `scripts/pricing.local.json`（补自定义模型单价）与 `scripts/task_rules.json`（调分类权重）会被写；且**必须先回显待写入清单、等用户确认后才落盘**。`pricing.local.json` 不进发布包、升级不覆盖；`task_rules.json` 是发布资产、升级会覆盖（改前备份）—— **该文件为纯 pattern 列表、不含可执行代码**，改动后任务分类结果会在报告标注 `_task_confidence`。
+2. **写文件必须用户逐条确认**：除用户显式用 `--output`/`-o` 指定的报告文件外，只有 `scripts/pricing.local.json`（补自定义模型单价）与 `scripts/task_rules.json`（调分类权重）会被写；且**必须先回显待写入清单、等用户确认后才落盘**。`pricing.local.json` 不进发布包、升级不覆盖；`task_rules.json` 是发布资产、升级会覆盖（改前备份）—— **该文件为纯 pattern 列表、不含可执行代码**，改动后任务分类结果会在报告标注 `_task_confidence`。
 3. **本地会话边界（dumate）**：`--source dumate` 是**专用 OpenCode SQLite reader**，只读客户端本机的 `opencode.db`（`mode=ro`、session/message 白名单表），不联网、不上传。报告标题「**百度搭子使用情况报告（仅本地会话数据）**」，数据来源行与清单强制带「本应用只录入本地会话数据」标注；`SUPPORTS_COST=False`，报告零金额（tokens-only）。缓存占比用 OpenCode 口径 `cache.read / total`。
-4. **估算 ≠ 账单（qwenwork 等）**：服务端不回传 token 的源（千问办公），token 为**字符估算**、金额一律 `tokens_only`，**不可用于对账或账单核对**，真实消耗以官方账单为准。
+4. **估算 ≠ 账单（qwenwork 等）**：服务端不回传 token 的源（千问办公），token 为**字符估算**；金额是按公开直连单价算出的 **API 等价估值**，带低置信度标注，**不是订阅账单金额，不可用于对账**，真实消耗以官方账单为准。该源 `SUPPORTS_COST=True` 只是允许展示这一估值，并不等于金额可信。
 5. **成本口径分级标注**：默认 L2 估算（静态单价 × token），报告顶部横幅必须标注「不含服务端时段减免，请勿据此做预算或账单对账」；传入 `--import-official <xlsx>` 才升级为 L1 真值。
 6. **报告标题按源区分**：标题由数据源决定——Workbuddy / Claude Code / Codex CLI / 千问办公 / 百度搭子（仅本地会话数据）各有专属标题（见 `generate_report.py:2750+` 的 `_SOURCE_LABELS`），generic 用 `generic 使用情况报告`；周期由报告头部「报告类型」行以日历日期标识（日报/周报/月报/年报/自定义），不随周期带后缀。
 
@@ -65,7 +65,7 @@ tags:
 - **默认能力（始终成立）**：本机只读采集 + 完全离线；默认不写任何文件（除非你显式传 `--output` 指定路径）、不发任何网络请求、不上传任何数据。
 - **可选网络（仅显式启用）**：仅当用户传入 `--pricing-api <URL>` 或 `--task-llm-endpoint <URL>`（均指向**用户自己的**端点）时才联网；`--lookup-pricing online` 只本地拼接搜索链接、**绝不发请求**。无内置默认端点，URL 绝不从 trace / 会话内容派生（防 SSRF）。
 - **可选写（仅确认后）**：仅 `scripts/pricing.local.json` / `scripts/task_rules.json`，且必须先回显待写清单、用户确认后才落盘；`pricing.local.json` 不进发布包、升级不覆盖。
-- **报告产物写（默认流程）**：`scripts/analyze_tokens.py` 是 Token 子报告生成器，读入你采集好的 `data.json`（或实时采集），**只向你指定的输出路径**写 Markdown/HTML 报告与 ASCII 图表（如 `--output token_report.md`）；**不写**任何 `~/.workbuddy` 内部文件、不读网络、不修改定价/配置；该输出路径由你控制，与 `pricing.local.json` / `task_rules.json` 无关。
+- **报告产物写（仅用户指定输出路径时）**：`scripts/analyze_tokens.py` 是 Token 子报告生成器，读入你采集好的 `data.json`（或实时采集），**只向你显式指定的输出路径**写 Markdown/HTML 报告与 ASCII 图表（如 `--output token_report.md`）；默认不写盘；**不写**任何 `~/.workbuddy` 内部文件、不读网络、不修改定价/配置；该输出路径由你控制，与 `pricing.local.json` / `task_rules.json` 无关。
 - **维护工具隔离**：`scripts/fetch_pricing.py` 为**发布者专用**的定价维护助手，**不在用户采集 / 报告生成路径上**、**也不随 ClawHub / SkillHub 发布包分发**（仅源码仓库 `scripts/` 提供）；默认只出候选与差异、不落盘、不抓厂商网页（须显式 apply 选项才写）。
 
 ## 二、单次执行流程（5 步闭环）
@@ -97,10 +97,10 @@ tags:
 ### 数据源（`--source`）
 | 取值 | 读哪 | 注意 |
 |------|------|------|
-| `workbuddy`（默认） | `~/.workbuddy/`（traces + workbuddy.db + usage-log.json + 会话目录） | 能力最全 |
+| `workbuddy` | `~/.workbuddy/`（traces + workbuddy.db + usage-log.json + 会话目录） | 能力最全；`--source` 不指定时走 `auto`（宿主感知，识别失败回退 generic），不是固定默认此源 |
 | `claude-code` | `~/.claude/projects/**/*.jsonl` | 无技能/自动化维度；`CLAUDE_PROJECTS_DIR` 可覆盖 |
 | `codex` | `~/.codex/sessions/.../rollout-*.jsonl` | `CODEX_HOME` 可覆盖 |
-| `qwenwork` | `~/.qwenworkcn/`（转录 + runs 日志 + agents.db + outputs） | **千问办公里跑用它**；token 估算、金额 tokens_only |
+| `qwenwork` | `~/.qwenworkcn/`（转录 + runs 日志 + agents.db + outputs） | **千问办公里跑用它**；token 字符估算、金额为 API 等价估值（低置信度，不可对账） |
 | `dumate` | `qianfan_desk_xdg/<hash>/data/opencode/opencode.db`（OpenCode SQLite） | 仅本地会话数据，零金额 tokens-only，见硬约束 3；`DUMATE_DB_PATH` 可覆盖；百度搭子内 auto 自动识别 |
 | `generic` | 显式根目录（JSONL / SQLite 多 schema profile） | 零金额、tokens-only；auto 宿主识别失败或宿主标志未命中时的兜底源 |
 

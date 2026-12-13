@@ -6,7 +6,8 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 | 版本 | 日期 | 主题 | GitHub Release |
 |---|---|---|---|
-| **v2.0.0** | 2026-12-08 | 计费口径归位（custom-local 不再继承平台限免，行为变更）+ 六源与宿主感知 auto + Claude 双计费口径 + Hy4 flash 限免延至 12-31；版本升 2.0.0 | 待发布（未创建 tag） |
+| **v2.0.1** | 2026-12-13 | 安全扫描复核补丁：Claude/generic/官方导出数据完整性 + 声明—行为一致性 + 权限边界；2.0.0 平台不可覆盖故升补丁版 | 待发布（未创建 tag） |
+| **v2.0.0** | 2026-12-08 | 计费口径归位（custom-local 不再继承平台限免，行为变更）+ 六源与宿主感知 auto + Claude 双计费口径 + Hy4 flash 限免延至 12-31；版本升 2.0.0 | [tag/v2.0.0](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v2.0.0) |
 | **v1.9.15** | 2026-10-26 | 消 ClawHub suspicious：B1 隐私措辞精确化（"不写文件"→"默认不写任何文件，除非显式 --output"）+ B2 注释误报收敛（去 thread_id/run- 字面量）；版本号五处同步 | [tag/v1.9.15](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.15) |
 | **v1.9.14** | 2026-10-21 | 文档清理：移除 CHANGELOG 内误写伪密钥字面量（消 skill-publish-gate PRIVACY redline），复跑 BLOCKED→NEEDS_FIX | [tag/v1.9.14](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.14) |
 | **v1.9.13** | 2026-10-21 | 发布门禁闭环：test_sdi4 伪密钥改为运行时拼接（消 skill-publish-gate CRITICAL 误报）+ SKILL.md 补 requires 声明；复跑 BLOCKED→NEEDS_FIX(critical=0) | [tag/v1.9.13](https://github.com/Elisabeth15501/agent-analytics-report/releases/tag/v1.9.13) |
@@ -43,6 +44,16 @@ agent-analytics-report 的版本发布说明。每个版本都对应一个 GitHu
 
 ---
 
+## v2.0.1 — 2026-12-13
+
+ClawHub 对 2.0.0 的复核结果为 `fail / suspicious`（19 条 SkillSpector 发现）。本版逐条回源码核实后收敛：
+
+- Claude Code 坏行与读失败计数进入三种报告格式，并接入 `--strict`。
+- generic SQLite 缺测 token 不再伪装成 `reported` 的 0；OpenClaw 探测改为显式 opt-in。
+- 官方导出非法积分值带行号拒绝导入 L1；千问办公金额口径统一为低置信度 API 等价估值。
+- SKILL / metadata / _meta / README / ADAPTERS / FAQ 的 `auto` 默认源、写盘边界、能力声明与网络端点对齐。
+- 平台不允许覆盖 2.0.0，故以补丁版重发；数值口径与计费规则无变更。
+
 ## v2.0.0 — 2026-12-08
 ### 计费口径归位、六源支持与宿主感知 auto（含行为变更）
 

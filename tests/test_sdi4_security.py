@@ -130,7 +130,7 @@ def test_sessions_window_filter(monkeypatch):
     out_meta = {"id": "out", "created_date": "2020-01-01", "_dialogue_text": "旧会话"}
     unk_meta = {"id": "unk", "created_date": None, "_dialogue_text": "无日期"}
 
-    def _fake_claude(f, sd, ed):
+    def _fake_claude(f, sd, ed, **kwargs):
         name = _P(f).name
         if name == "in.jsonl":
             return [{"t": 1}], dict(in_meta)

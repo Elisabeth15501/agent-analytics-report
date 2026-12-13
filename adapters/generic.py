@@ -144,8 +144,12 @@ def detect_openclaw_layout(home=None, env=None):
     }
 
 
-def detect_hints(home=None, env=None):
-    """识别通用源布局特征；**只识别不解析**，供 auto / 调用方决策。"""
+def detect_hints(home=None, env=None, probe_openclaw=False):
+    """识别通用源布局特征；**只识别不解析**，供 auto / 调用方决策。
+
+    OpenClaw 路径不在用户授权的通用根范围内，默认不探测；调用方明确需要时
+    传 probe_openclaw=True 才会访问那些路径。
+    """
     root = home or resolve_generic_home(env)
     projects = resolve_generic_projects_root(root, env)
     jsonl_files = sorted(_walk_files(projects, JSONL_SUFFIXES))
@@ -160,7 +164,10 @@ def detect_hints(home=None, env=None):
                 "mixed" if jsonl_files or sqlite_files else "empty"
             )
         ),
-        "openclaw": detect_openclaw_layout(env=env),
+        "openclaw": detect_openclaw_layout(env=env) if probe_openclaw else {
+            "found": False, "preferred": None, "sqlite": None, "jsonl": [],
+            "note": "OpenClaw 探测默认关闭；传 probe_openclaw=True 显式启用",
+        },
     }
 
 
@@ -232,6 +239,30 @@ def _to_int(value):
         except ValueError:
             return 0
     return 0
+
+
+def _sqlite_token_fields(inp_raw, out_raw, cached_raw=None, note=""):
+    """统一 SQLite 列值到 token 字段，严格区分「缺测」与「真实 0」。
+
+    上游列不存在 / JSON 字段缺失 / SQL NULL 都算缺测，不能伪装成一条
+    reported 的 0 用量；只有两列都有测量值（包括显式的 0）才算 reported。
+    只缺其中一列标 reported_partial，并在 note 里说明缺哪一侧。
+    """
+    def _present(v):
+        return v is not None and not isinstance(v, bool) and str(v).strip() != ""
+
+    has_in, has_out = _present(inp_raw), _present(out_raw)
+    cached = _to_int(cached_raw) if _present(cached_raw) else 0
+    if not has_in and not has_out:
+        return 0, 0, cached, "missing", "missing", True, (
+            note or "上游未提供输入/输出 token（缺测，不代表 0 用量）"
+        )
+    if has_in and has_out:
+        return _to_int(inp_raw), _to_int(out_raw), cached, "reported", "L2", False, note
+    side = "输出" if has_in else "输入"
+    return _to_int(inp_raw), _to_int(out_raw), cached, "reported_partial", "L2", False, (
+        (note + "；" if note else "") + f"{side} token 缺测，仅另一侧为上游真值"
+    )
 
 
 def _bare_model(model):
@@ -445,10 +476,12 @@ def _read_opencode_current(conn, start_date, end_date, tokenizer=None):
         date = _date_of(ts)
         if not date or not (start_date <= date <= end_date):
             continue
+        inp, out, cached, source, layer, missing, note = _sqlite_token_fields(ti, to, cr)
         traces.append(_normalize_trace(
             session_id=sid, date=date, timestamp=ts, model=model,
-            inp=_to_int(ti), out=_to_int(to), cached=_to_int(cr),
-            tokens_source="reported", layer="L2", seq=len(traces),
+            inp=inp, out=out, cached=cached,
+            tokens_source=source, layer=layer, missing=missing, tokenizer_note=note,
+            seq=len(traces),
         ))
     return traces
 
@@ -464,10 +497,12 @@ def _read_opencode_legacy(conn, start_date, end_date, tokenizer=None):
         date = _date_of(ts)
         if not date or not (start_date <= date <= end_date):
             continue
+        inp, out, cached, source, layer, missing, note = _sqlite_token_fields(ti, to)
         traces.append(_normalize_trace(
             session_id=sid, date=date, timestamp=ts, model=model,
-            inp=_to_int(ti), out=_to_int(to), tokens_source="reported",
-            layer="L2", seq=len(traces),
+            inp=inp, out=out, cached=cached,
+            tokens_source=source, layer=layer, missing=missing, tokenizer_note=note,
+            seq=len(traces),
         ))
     return traces
 
@@ -492,11 +527,12 @@ def _read_devin(conn, start_date, end_date, tokenizer=None):
         date = _date_of(ts)
         if not date or not (start_date <= date <= end_date):
             continue
+        inp, out, cached, source, layer, missing, note = _sqlite_token_fields(ti, to, cr)
         traces.append(_normalize_trace(
             session_id=sid, date=date, timestamp=ts, model=model,
-            inp=_to_int(ti), out=_to_int(to), cached=_to_int(cr),
-            tokens_source="reported", layer="L2", request_id=str(req or ""),
-            seq=len(traces),
+            inp=inp, out=out, cached=cached,
+            tokens_source=source, layer=layer, missing=missing, tokenizer_note=note,
+            request_id=str(req or ""), seq=len(traces),
         ))
     return traces
 
@@ -515,12 +551,16 @@ def _read_cursor(conn, start_date, end_date, tokenizer=None):
         date = _date_of(data.get("createdAt"))
         if not date or not (start_date <= date <= end_date):
             continue
+        inp, out, cached, source, layer, missing, note = _sqlite_token_fields(
+            tc.get("inputTokens"), tc.get("outputTokens"),
+            note="cursor 上游不记 cache，缓存口径缺失",
+        )
         traces.append(_normalize_trace(
             session_id=key.split("::")[0].replace("bubbleId:", ""), date=date,
             timestamp=data.get("createdAt"), model=data.get("model"),
-            inp=_to_int(tc.get("inputTokens")), out=_to_int(tc.get("outputTokens")),
-            tokens_source="reported_partial", layer="L2", seq=len(traces),
-            tokenizer_note="cursor 上游不记 cache，缓存口径缺失（reported_partial）",
+            inp=inp, out=out, cached=cached,
+            tokens_source=source, layer=layer, missing=missing,
+            tokenizer_note=note, seq=len(traces),
         ))
     return traces
 

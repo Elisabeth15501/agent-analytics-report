@@ -174,19 +174,32 @@ def _stable_pid(seed):
     return int(h[:8], 16)
 
 
-def _read_jsonl_lines(path):
-    """逐行读取 JSONL，容错跳过损坏行（与 collect_traces 的容错一致）。"""
+def _read_jsonl_lines(path, stats=None, strict=False):
+    """逐行读取 JSONL；无法读取的文件与坏行分别计数，strict 时硬失败。
+
+    stats 是采集层的完整性计数器：read_failures 记文件级读取失败，
+    parse_failures 记行级解析失败。两者都会向上透传到报告 meta，
+    避免损坏的转录被当成完整数据。
+    """
     try:
         text = path.read_text(encoding="utf-8", errors="ignore")
-    except (OSError, IOError):
+    except (OSError, IOError) as exc:
+        if stats is not None:
+            stats["read_failures"] = stats.get("read_failures", 0) + 1
+        if strict:
+            raise ValueError("%s 无法读取会话转录：%s" % (path, exc)) from exc
         return
-    for ln in text.splitlines():
+    for lineno, ln in enumerate(text.splitlines(), 1):
         ln = ln.strip()
         if not ln:
             continue
         try:
             yield json.loads(ln)
-        except (json.JSONDecodeError, TypeError):
+        except (json.JSONDecodeError, TypeError, ValueError):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError("%s:%d 无法解析的 JSONL 行" % (path, lineno))
             continue
 
 
@@ -208,7 +221,7 @@ def _ts_to_ms(iso_str):
         return 0
 
 
-def _parse_claude_file(path, start_date, end_date):
+def _parse_claude_file(path, start_date, end_date, stats=None, strict=False):
     """解析单个 Claude Code 会话 JSONL，产出 (traces, session_meta)。
 
     traces: 本文件内在日期范围内的 assistant 用量记录（统一 schema，未含成本后的完整字段）。
@@ -224,8 +237,12 @@ def _parse_claude_file(path, start_date, end_date):
     updated_ms = None
     dialogue_parts = []
 
-    for obj in _read_jsonl_lines(path):
+    for obj in _read_jsonl_lines(path, stats=stats, strict=strict):
         if not isinstance(obj, dict):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError("%s 存在非对象 JSONL 行" % path)
             continue
         typ = obj.get("type")
         ts = obj.get("timestamp", "")
@@ -356,34 +373,42 @@ def _ts_to_ms_to_iso(ms):
         return ""
 
 
-def collect_claude_code_traces(start_date, end_date, projects_root=None):
+def collect_claude_code_traces(start_date, end_date, projects_root=None, strict=False):
     """读取 Claude Code 会话历史，返回统一 schema 的 trace 列表（含成本字段）。
 
     参数：
       start_date / end_date: 'YYYY-MM-DD' 字符串，闭区间过滤。
       projects_root: 可选，覆盖默认 projects 根（测试用）；默认自动探测。
+      strict: 为真时遇到无法读取的文件或坏行直接报错，不产出残缺报告。
     返回：list[dict]，字段与 scripts/ca_sources.collect_traces 完全一致。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     traces = []
+    parse_stats = {"parse_failures": 0, "read_failures": 0}
     for f in _iter_jsonl_files(root):
-        file_traces, _ = _parse_claude_file(f, start_date, end_date)
+        file_traces, _ = _parse_claude_file(
+            f, start_date, end_date, stats=parse_stats, strict=strict
+        )
         traces.extend(file_traces)
     traces.sort(key=lambda x: x.get("started_at") or "")
     return traces
 
 
-def collect_claude_code_sessions(start_date, end_date, projects_root=None):
+def collect_claude_code_sessions(start_date, end_date, projects_root=None, strict=False):
     """读取 Claude Code 会话历史，返回合成 db_data（sessions 已预分类 task_type）。
 
-    返回：{"sessions": [...], "automation_runs": [], "session_credits": []}
+    返回：{"sessions": [...], "automation_runs": [], "session_credits": []}，
+    有坏行或读失败时额外带 `_meta`，供报告层显示数据完整性提示。
     sessions 字段与 WorkBuddy db_data["sessions"] 同源（含 task_type / title / model 等），
     供 aggregate_by_session / aggregate_task_token_stats / aggregate_top_tasks 直接使用。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     sessions = []
+    parse_stats = {"parse_failures": 0, "read_failures": 0}
     for f in _iter_jsonl_files(root):
-        file_traces, meta = _parse_claude_file(f, start_date, end_date)
+        file_traces, meta = _parse_claude_file(
+            f, start_date, end_date, stats=parse_stats, strict=strict
+        )
         cd = meta.get("created_date") or ""
         # 契约：仅纳入「created_date 落在窗口内」或「窗口内有 trace」的会话；
         # 越窗（或日期未知且无窗内活动）的会话元数据不进报告，防止越权收集。
@@ -395,25 +420,36 @@ def collect_claude_code_sessions(start_date, end_date, projects_root=None):
         # 移除内部辅助字段
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
-    return {
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    # 零漂移：无异常时不写 _meta；有异常才向上透传，由报告横幅显式披露。
+    completeness = {
+        k: v for k, v in parse_stats.items() if v
+    }
+    if completeness:
+        db_data["_meta"] = completeness
+    return db_data
 
 
-def collect_claude_code(start_date, end_date, projects_root=None):
+def collect_claude_code(start_date, end_date, projects_root=None, strict=False):
     """一次性返回 (traces, db_data)，供 collect_usage_data.py --source claude-code 直接使用。
 
     隐私边界与 collect_claude_code_sessions 完全一致：越窗会话（无窗内 trace 且
     created_date 不在窗口内）整体跳过，不进 traces 也不进 sessions 元数据
     合并 collector 与分表 collector 必须同做窗口过滤，避免越窗会话进入报告。
+    strict 为真时遇到无法读取文件或坏行直接报错，避免产出看似完整的残缺报告。
     """
     root = Path(projects_root) if projects_root else resolve_claude_projects_root()
     traces = []
     sessions = []
+    parse_stats = {"parse_failures": 0, "read_failures": 0}
     for f in _iter_jsonl_files(root):
-        file_traces, meta = _parse_claude_file(f, start_date, end_date)
+        file_traces, meta = _parse_claude_file(
+            f, start_date, end_date, stats=parse_stats, strict=strict
+        )
         if not _session_in_window(meta, file_traces, start_date, end_date):
             continue
         traces.extend(file_traces)
@@ -422,8 +458,20 @@ def collect_claude_code(start_date, end_date, projects_root=None):
         meta.pop("_dialogue_text", None)
         sessions.append(meta)
     traces.sort(key=lambda x: x.get("started_at") or "")
-    return traces, {
+    if parse_stats["parse_failures"] or parse_stats["read_failures"]:
+        print(
+            "[WARN] Claude Code 采集数据不完整："
+            f"跳过 {parse_stats['parse_failures']} 条坏行、"
+            f"{parse_stats['read_failures']} 个无法读取的文件",
+            file=sys.stderr,
+        )
+    db_data = {
         "sessions": sessions,
         "automation_runs": [],
         "session_credits": [],
     }
+    # 零漂移：无异常时不写 _meta；有异常才向上透传，由报告横幅显式披露。
+    completeness = {k: v for k, v in parse_stats.items() if v}
+    if completeness:
+        db_data["_meta"] = completeness
+    return traces, db_data

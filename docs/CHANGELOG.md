@@ -3,6 +3,27 @@
 本文件记录 Agent 用量分析报告（agent-analytics-report）的版本变更。
 
 
+## [2.0.1] — 2026-12-13
+### 安全扫描复核：声明—行为一致性、数据完整性与权限边界
+
+2.0.0 发布后 ClawHub 复核为 `decision=fail / status=suspicious`，19 条 SkillSpector 发现已逐条回源码核
+实并收敛。因平台不允许覆盖已发布版本，以补丁版重发，计费与报告数值口径不变。
+
+- **数据完整性**：Claude Code 转录坏行 / 不可读文件分别计数，经 `_meta → source_meta → meta` 进入
+  Markdown / HTML / JSON 三种报告顶部提示；`--strict` 接入 claude-code，坏行直接失败而非产出残缺报告。
+- **缺测与真值分离**：generic 五个 SQLite reader 统一 `_sqlite_token_fields()`，NULL / 缺失字段标
+  `missing` 或 `reported_partial`，真实 0 仍按 `reported`；`detect_hints()` 默认不探测授权根之外的
+  OpenClaw 路径。
+- **计费真值防污染**：官方导出的积分单元格改为完整数值匹配 + `math.isfinite`，非法值带行号拒绝
+  导入 L1；千问办公口径在 SKILL / metadata / ADAPTERS / FAQ 中统一为「API 等价估值、低置信度、
+  不可对账」。
+- **声明对齐**：`auto` 为默认源（不再写 WorkBuddy 默认）；示例默认只渲染到 stdout，落盘须显式
+  `--output`；`allowed-tools` 与 update_url 在 manifest 中显式声明；`_meta.json` 与 metadata.json
+  逐字节同步，消除旧版 1.9.14 声明混入发布包。
+- **扫描器解析**：报告生成器中无法被静态解析器界定边界的生成器表达式改为显式循环；Markdown
+  行内代码定界符改常量拼接，输出字节不变。
+- 版本号五处同步至 2.0.1；发布一致性门禁 `test_version_parity` 通过。
+
 ## [2.0.0] — 2026-12-08
 ### 计费口径归位、六源支持与宿主感知 auto（含行为变更）
 

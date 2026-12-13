@@ -104,7 +104,7 @@ def test_claude_code_dispatch(mod, monkeypatch):
     fake_traces = [{"date": "2026-11-10", "session_id": "s1", "total_tokens": 10}]
     monkeypatch.setattr(
         _adapter("claude_code"), "collect_claude_code",
-        lambda s, e: (fake_traces, _fake_db()),
+        lambda s, e, **kwargs: (fake_traces, _fake_db()),
     )
     b = mod.collect_from_source(_args("claude-code"), "2026-11-01", "2026-11-30", None)
     _bundle_assert(b)
@@ -281,7 +281,7 @@ def test_adapter_with_classifier(mod, monkeypatch):
 def test_empty_data(mod, monkeypatch):
     monkeypatch.setattr(
         _adapter("claude_code"), "collect_claude_code",
-        lambda s, e: ([], {"sessions": [], "automation_runs": [], "session_credits": []}),
+        lambda s, e, **kwargs: ([], {"sessions": [], "automation_runs": [], "session_credits": []}),
     )
     b = mod.collect_from_source(_args("claude-code"), "2026-11-01", "2026-11-30", None)
     _bundle_assert(b) if b.sessions else None
@@ -321,7 +321,7 @@ def test_supplementary_query_failure_degrades(mod, monkeypatch, capsys):
 @allure.feature("采集层")
 @allure.title("E1 adapter 抛异常：不吞错，原样向上传播")
 def test_adapter_error_propagates(mod, monkeypatch):
-    def boom(s, e):
+    def boom(s, e, **kwargs):
         raise RuntimeError("adapter down")
 
     monkeypatch.setattr(_adapter("claude_code"), "collect_claude_code", boom)
@@ -336,7 +336,7 @@ def test_classifier_error_propagates(mod, monkeypatch):
         raise ValueError("classifier down")
 
     monkeypatch.setattr(_adapter("claude_code"), "collect_claude_code",
-                        lambda s, e: ([], _fake_db()))
+                        lambda s, e, **kwargs: ([], _fake_db()))
     monkeypatch.setattr(mod, "collect_task_types", boom)
     with pytest.raises(ValueError, match="classifier down"):
         mod.collect_from_source(_args("claude-code"), "2026-11-01", "2026-11-30", object())

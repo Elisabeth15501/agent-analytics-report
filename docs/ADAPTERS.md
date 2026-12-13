@@ -5,7 +5,7 @@
 
 | 数据源 | `--source` 值 | 状态 | 数据位置 |
 |---|---|---|---|
-| WorkBuddy | `workbuddy`（默认） | ✅ 内置 | `~/.workbuddy/` |
+| WorkBuddy | `workbuddy`（`auto` 命中宿主时） | ✅ 内置 | `~/.workbuddy/` |
 | Claude Code | `claude-code` | ✅ 已实现 | `~/.claude/projects/**/*.jsonl` |
 | OpenAI Codex CLI | `codex` | ✅ 已实现（MVP，需真实样例复核） | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` |
 | 千问办公 QwenWork | `qwenwork` | ✅ 已实现（⚠️ token 为本地估算，见 §四） | `~/.qwenworkcn/projects/**/*.jsonl` + `logs/runs/` + `agents.db` |
@@ -276,11 +276,11 @@ Claude 系列模型已写入 `scripts/pricing.json`（单位：元 / 百万 toke
 | | WorkBuddy / Claude Code / Codex | 千问办公 |
 |---|---|---|
 | token | 上游回传**真值** | **本地字符估算** |
-| 成本 | 静态价表 × token（L2 估算） | 无公开单 token 价 → **不计价**，报告自动切 `tokens_only`（见 §4.3） |
+| 成本 | 静态价表 × token（L2 估算） | 具名模型按公开直连单价算 **API 等价估值**（低置信度）；档位入口无刊例价时不出金额（见 §4.3） |
 | L1 真值通道 | `--import-official` 官方积分导出 | **没有**：积分按账号计费，无法归因到单个会话 |
 
-所以千问办公报告顶部有两道横幅：`token 口径：本地字符估算` +
-`计价模式：tokens_only（仅用量，不计价）`，全篇不出现金额与花费结论。
+所以千问办公报告顶部会标注 `token 口径：本地字符估算` 与金额估值口径；
+金额**不是订阅账单支出**，不可据此对账。
 **结构性结论（用了几次、什么时候、哪个会话、哪档位、耗时多久）可放心引用；
 token 数字当趋势看，不要拿去对账。**
 
@@ -328,10 +328,11 @@ trace 的 `model_key` 统一为 `qwenwork:<档位>`（`flash` / `pro` / `qwork-l
 §四 换成「Token 与调用深度分析」（每会话 Token Top10 / 分桶 / Token 异常）、
 §3.4 档位维度与 §4.4 省钱杠杆 / §4.5 失败归因 / §4.6 缓存可省 / §十 花费速览全部缺席，
 HTML 统计卡与表头同步撤掉金额列。§3.3「缺失单价模型 + pricing.local.json 补价 stub」整块
-**在 tokens_only 下压制**，并且当适配器声明 `SUPPORTS_COST = False`（千问办公就是）时
+**在 tokens_only 下压制**，并且当适配器声明 `SUPPORTS_COST = False` 时
 **连 priced 模式也不给** —— 落 `cost_supported: false` 到 `meta`，报告端据此决定。
-理由：千问办公的积分无法归因到单会话，那张补价 stub 引导用户填出来的金额是**永远无法对账的虚构值**；
-真需要金额口径时用 `--cost-mode priced`，成本章节会回来，但 stub 不会误导。
+当前 `dumate` / `generic` 为该声明；`qwenwork` 自 2026-11-22 起为 `True`（具名模型有公开刊例价），
+其金额是标注了低置信度的 API 等价估值，仍不可当订阅账单。补价 stub 只应对有真实刊例价、
+能按会话归因的模型出现；真需要金额口径时用 `--cost-mode priced`，但须先确认口径。
 priced + 该源支持计费 + 只是**部分**模型缺价时，该块照常输出 —— 那时它才真有用。
 
 三条不误判的边界：限免 / 本地模型的 `¥0.00` 是**已配置单价**算出的真实结果（照常出金额）、
@@ -568,7 +569,7 @@ dumate 的标志是 `resolve_dumate_db()` 定位到的 `opencode.db` 文件（�
 
 4. **（可选）计费能力声明** `SUPPORTS_COST`
    模块级常量，缺省视为 `True`。若该 Agent 按积分 / 订阅计费、金额无法归因到单个会话
-   （千问办公就是），显式写 `SUPPORTS_COST = False`：采集器会把 `meta.cost_supported=false`
+   （如百度搭子、generic），显式写 `SUPPORTS_COST = False`：采集器会把 `meta.cost_supported=false`
    落进数据文件，报告端据此**永久压制**「缺失单价模型 + `pricing.local.json` 补价 stub」整块，
    避免引导用户去填一个算不出真实金额的价。
    **不要靠「单价全是 0」隐式推断** —— 那样将来该源真出可计价套餐时还得回头改渲染层。

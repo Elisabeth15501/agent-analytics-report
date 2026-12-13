@@ -423,3 +423,71 @@ def test_billing_equivalent_cost_fixed_amount(projects_root):
     assert t["effective_cost"] == pytest.approx(0.054)
     assert t["billing_equivalent_cost"] == pytest.approx(0.135)
     assert t["_billing_equivalent_ttl"] == "5m_assumed", "TTL 假设必须随 trace 显式落库"
+
+
+@allure.feature("Claude Code 适配器")
+@allure.story("数据完整性")
+@allure.title("坏行计数写入 _meta 并在严格模式硬失败")
+def test_claude_parse_failures_reported_and_strict(projects_root):
+    p = projects_root / "-Users-t-proj" / "dirty.jsonl"
+    p.write_text(
+        "{ broken json\n" + _line(["not", "a", "dict"]) + "\n",
+        encoding="utf-8",
+    )
+    traces, db_data = collect_claude_code("2026-02-01", "2026-02-28")
+    assert traces == []
+    assert db_data["_meta"]["parse_failures"] == 2
+    with pytest.raises(ValueError, match="无法解析的 JSONL 行"):
+        collect_claude_code("2026-02-01", "2026-02-28", strict=True)
+
+
+@allure.feature("Claude Code 适配器")
+@allure.story("数据完整性")
+@allure.title("无法读取的会话文件单独计数；干净数据零漂移")
+def test_claude_read_failures_and_zero_drift(projects_root):
+    (projects_root / "-Users-t-proj" / "unreadable.jsonl").mkdir()
+    _, db_data = collect_claude_code("2026-02-01", "2026-02-28")
+    assert db_data["_meta"]["read_failures"] == 1
+    assert "parse_failures" not in db_data["_meta"]
+
+    (projects_root / "-Users-t-proj" / "unreadable.jsonl").rmdir()
+    _write_session(projects_root, "clean", [
+        _user("2026-02-10T10:00:00.000Z", "干净数据"),
+        _assistant("2026-02-10T10:00:05.000Z", "claude-sonnet-4-20250514",
+                   10, 20, uuid="clean-1"),
+    ])
+    _, clean_db = collect_claude_code("2026-02-01", "2026-02-28")
+    assert "_meta" not in clean_db, "无异常时不得新增 meta 键，保持零漂移"
+
+
+@allure.feature("Claude Code 适配器")
+@allure.story("数据完整性")
+@allure.title("完整性计数经 CLI 进入报告 meta 与顶部提示")
+def test_claude_completeness_in_report(projects_root, tmp_path):
+    (projects_root / "-Users-t-proj" / "dirty2.jsonl").write_text(
+        "{ broken json\n", encoding="utf-8"
+    )
+    out = tmp_path / "aar.json"
+    env = dict(os.environ)
+    env["CLAUDE_PROJECTS_DIR"] = str(projects_root)
+    env["PYTHONPATH"] = str(SKILL_DIR) + os.pathsep + str(SCRIPTS_DIR)
+    r = subprocess.run(
+        [PY, str(SCRIPTS_DIR / "collect_usage_data.py"), "--source", "claude-code",
+         "--start", "2026-02-01", "--end", "2026-02-28", "-o", str(out)],
+        env=env, capture_output=True, text=True, encoding="utf-8", cwd=str(SKILL_DIR),
+    )
+    assert r.returncode == 0, r.stderr
+    data = json.loads(out.read_text(encoding="utf-8"))
+    assert data["meta"]["parse_failures"] == 1
+    assert "[WARN]" in r.stderr
+
+    for fmt in ("markdown", "html", "json"):
+        r2 = subprocess.run(
+            [PY, str(SCRIPTS_DIR / "generate_report.py"), str(out), "--format", fmt],
+            env=env, capture_output=True, text=True, encoding="utf-8", cwd=str(SKILL_DIR),
+        )
+        assert r2.returncode == 0, r2.stderr[-500:]
+        if fmt == "json":
+            assert json.loads(r2.stdout)["meta"]["parse_failures"] == 1
+        else:
+            assert "数据完整性提示" in r2.stdout, f"{fmt} 报告缺少数据完整性提示"

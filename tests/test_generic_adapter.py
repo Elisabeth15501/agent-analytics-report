@@ -357,3 +357,49 @@ def test_layer_summary_in_report(tmp_path, generic_cli_data):
     proc, md = _report(tmp_path, data, "markdown")
     assert proc.returncode == 0, proc.stderr
     assert "token 分层" in md and "68.3%" in md
+
+
+@allure.feature("通用适配器")
+@allure.title("SQLite token 缺测不伪装成 reported 的 0；真实 0 保留")
+def test_sqlite_token_missing_vs_zero(tmp_path):
+    inp, out, cached, source, layer, missing, note = G._sqlite_token_fields(None, None)
+    assert (inp, out, cached) == (0, 0, 0)
+    assert (source, layer, missing) == ("missing", "missing", True)
+    assert "缺测" in note
+
+    inp, out, _c, source, _layer, missing, note = G._sqlite_token_fields(None, 512)
+    assert (inp, out, source, missing) == (0, 512, "reported_partial", False)
+    assert "输入 token 缺测" in note
+
+    inp, out, _c, source, _layer, missing, _note = G._sqlite_token_fields(0, 0)
+    assert (inp, out, source, missing) == (0, 0, "reported", False)
+
+    path = tmp_path / "legacy.db"
+    con = sqlite3.connect(str(path))
+    con.execute("CREATE TABLE session (id TEXT, prompt_tokens INTEGER, "
+                "completion_tokens INTEGER, time_created INTEGER)")
+    con.execute("CREATE TABLE message (id TEXT, session_id TEXT, data TEXT)")
+    con.execute("INSERT INTO session VALUES ('a', NULL, NULL, ?)", (1771322400000,))
+    con.execute("INSERT INTO session VALUES ('b', 0, 0, ?)", (1771322400000,))
+    con.execute("INSERT INTO message VALUES ('m1', 'a', '{}')")
+    con.execute("INSERT INTO message VALUES ('m2', 'b', '{}')")
+    con.commit()
+    traces = G._read_opencode_legacy(con, "2026-02-16", "2026-02-18")
+    con.close()
+    by_sid = {t["session_id"]: t for t in traces}
+    assert by_sid["a"]["tokens_source"] == "missing"
+    assert by_sid["a"]["_tokens_missing"] is True
+    assert by_sid["b"]["tokens_source"] == "reported"
+    assert by_sid["b"]["_tokens_missing"] is False
+
+
+@allure.feature("通用适配器")
+@allure.title("detect_hints 默认不探测授权根之外的 OpenClaw 路径")
+def test_detect_hints_no_openclaw_by_default(tmp_path, monkeypatch):
+    called = []
+    monkeypatch.setattr(G, "detect_openclaw_layout", lambda **kw: called.append(kw) or {"found": True})
+    hints = G.detect_hints(tmp_path)
+    assert hints["openclaw"]["found"] is False
+    assert called == []
+    assert G.detect_hints(tmp_path, probe_openclaw=True)["openclaw"]["found"] is True
+    assert len(called) == 1

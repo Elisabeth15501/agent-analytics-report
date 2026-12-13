@@ -173,12 +173,16 @@ def collect_from_source(args, start_date, end_date, task_classifier):
         # 适配器产出与 WorkBuddy 同源的 trace / sessions，任务类型已预分类。
         from adapters.claude_code import collect_claude_code
 
-        traces, db_data = collect_claude_code(start_date, end_date)
+        traces, db_data = collect_claude_code(
+            start_date, end_date, strict=getattr(args, "strict", False)
+        )
         sid_to_rawmodel = {
             s["id"]: (s.get("model") or "default") for s in db_data["sessions"]
         }
         skill_usage = {"skills": {}, "active_days": sorted({t["date"] for t in traces})}
         outputs, memory_logs = ([], {})
+        # 读失败 / 坏行计数经 _meta → source_meta → 报告 meta，由横幅显式披露
+        source_meta.update(db_data.get("_meta") or {})
         task_types = _task_types_from_adapter(db_data, task_classifier)
         print(
             f"[INFO] Claude Code 数据源：{len(traces)} 条 trace / {len(db_data['sessions'])} 个会话",

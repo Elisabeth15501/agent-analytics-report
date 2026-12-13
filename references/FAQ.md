@@ -2,7 +2,7 @@
 
 这里汇总使用本技能时最容易撞上的问题。按「安装 → 生成 → 计价 → 自定义模型 → 标记与合并 → 数据源与隐私 → 分类与异常 → 排查」排列，单篇自足，不用再翻 SKILL.md 和 README。
 
-> 适用版本：**v1.7.2**（核对 `config.json` / `metadata.json`）。**已适配 WorkBuddy / Claude Code / Codex CLI / 千问办公 四个数据源。**
+> 适用版本：**v2.0.x**（核对 `config.json` / `metadata.json`）。**已适配 WorkBuddy / Claude Code / Codex CLI / 千问办公 / 百度搭子 / generic 六个数据源；`--source` 默认 `auto`（宿主感知），识别失败回退 `generic`。**
 
 ---
 
@@ -417,18 +417,21 @@ python scripts/generate_report.py data.json --output 千问办公_周报.html --
 它会读三处本机数据：会话转录 `~/.qwenworkcn/projects/<slug>/<sessionId>.jsonl`、逐次调用日志
 `~/.qwenworkcn/logs/runs/<run>/qodercli.log`、业务库 `%APPDATA%/QwenWorkCN/data/agents.db`（只读打开，
 读不到就自动降级为纯 JSONL 口径）。路径可用 `QWENWORK_HOME` / `QWENWORK_DB` 覆盖。
-**在千问办公里让 Agent 出报告时记得带这个参数**——默认源是 WorkBuddy，本机没装它会采到 0 条数据。
+**在千问办公里让 Agent 出报告时建议带 `--source qwenwork`**——不指定时走 `auto` 宿主感知，识别不出宿主会回退 `generic`（零金额），可能采不到目标数据。
 
-**Q50. 千问办公报告里为什么没有金额？**
-因为拿不到可靠的单价：千问办公是**积分订阅制**，没有公开的单 token 刊例价，`pricing.json` 里
-**故意不配** `flash` / `pro` 这些档位——编一个数就是假数据。这种情况下报告**自动切到
-`tokens_only` 计价模式**：成本货币化、花费速览、省钱杠杆、最贵模型、档位与缓存可省测算整章撤掉，
-模型表退化成「模型 / 调用次数 / 实际消耗Token」三列，§四 变成「Token 与调用深度分析」。
-藏起来比摆一排 `¥0.00` 更诚实——后者容易被读成「这月免费」或「采集坏了」。
+**Q50. 千问办公报告里为什么有时没有金额？**
+要分两种：① `flash` / `pro` 这类**档位入口**没有公开的单 token 刊例价，`pricing.json`
+故意不配它们——编一个数就是假数据，此时那些行不展示 `¥`；② 已登记的**具名模型**有公开直连
+单价，会算出金额，但 token 多为字符估算，所以金额只是 **API 等价估值（低置信度）**，
+**不是订阅账单支出，不可对账**。
 
-想看到金额，在 `scripts/pricing.local.json`（不进发布包）里按裸档位名补价，重跑即自动回到 priced：
+如果本期一个单价都没命中，报告自动切到 `tokens_only` 计价模式：成本货币化、花费速览、
+省钱杠杆、最贵模型、档位与缓存可省测算整章撤掉，模型表退化成「模型 / 调用次数 / 实际消耗Token」
+三列，§四 变成「Token 与调用深度分析」。藏起来比摆一排 `¥0.00` 更诚实。
+
+想给自有模型补价，在 `scripts/pricing.local.json`（不进发布包）里按裸模型名补：
 ```json
-{"flash": {"input": 1.2, "output": 4.8}, "pro": {"input": 7.2, "output": 28.8}}
+{"models": {"my-model": {"input": 1.2, "output": 4.8}}}
 ```
 也可显式指定：`--cost-mode tokens-only` 强制隐藏金额，`--cost-mode priced` 强制保留现状。
 注意限免 / 本地模型那种 `¥0.00` 是**已配置单价算出的真实结果**，不会被 auto 误判成 tokens_only。

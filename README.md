@@ -1,7 +1,7 @@
 # agent-analytics-report
 
 > 生成 Agent 用量分析报告：Token 消耗趋势、缓存命中占比、各模型成本对比、异常自动预警。支持日 / 周 / 月 / 年。
-> **数据源可切换：WorkBuddy（默认）+ Claude Code + Codex CLI + 千问办公。**
+> **数据源可切换：`auto`（默认，宿主感知）+ WorkBuddy + Claude Code + Codex CLI + 千问办公 + 百度搭子 + generic。**
 
 ---
 
@@ -11,7 +11,7 @@
 
 | 数据源 | `--source` | 状态 | 读取位置 |
 |---|---|---|---|
-| WorkBuddy | `workbuddy`（默认） | ✅ | `~/.workbuddy/`（traces + `workbuddy.db` + `usage-log.json` + 会话目录） |
+| WorkBuddy | `workbuddy`（`auto` 命中 WorkBuddy 时） | ✅ | `~/.workbuddy/`（traces + `workbuddy.db` + `usage-log.json` + 会话目录） |
 | Claude Code | `claude-code` | ✅ | `~/.claude/projects/**/*.jsonl` |
 | OpenAI Codex CLI | `codex` | ✅ | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` |
 | 千问办公 QwenWork | `qwenwork` | ✅（⚠️ token 为本地估算，**不可对账**） | `~/.qwenworkcn/projects/**/*.jsonl` + `logs/runs/` + `agents.db` |
@@ -101,7 +101,7 @@ python scripts/collect_usage_data.py --source qwenwork --period week -o data.jso
 python scripts/generate_report.py data.json --output report.html --format html
 ```
 
-> ⚠️ 记得带 `--source qwenwork`：默认源是 WorkBuddy，本机没有 `~/.workbuddy/` 时会采不到数据。
+> ⚠️ 在千问办公里生成报告时建议带 `--source qwenwork`：不指定时走 `auto` 宿主感知，识别不出宿主会回退 `generic`（零金额），可能采不到目标数据。
 
 ---
 
@@ -141,7 +141,7 @@ python scripts/generate_report.py data.json --output report.html --format html
 ### 计价模式（无单价的数据源）
 
 ```bash
-# 默认 auto：本期一个单价都没命中时自动切 tokens_only（千问办公就是这种）
+# 默认 auto：本期一个单价都没命中时自动切 tokens_only（如 generic 全零金额场景）
 python scripts/collect_usage_data.py --source qwenwork --period week -o data.json
 # 显式强制
 python scripts/collect_usage_data.py --source qwenwork --cost-mode tokens-only -o data.json

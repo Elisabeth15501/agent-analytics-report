@@ -1,9 +1,9 @@
 {
   "name": "Agent 用量分析报告",
   "name_en": "Agent Usage Analytics Report",
-  "version": "2.0.0",
+  "version": "2.0.1",
   "schema_version": "1.0",
-  "description": "当用户说「生成（Agent）周报 / 月报 / 年报 / 日报」「本周使用报告」「这个月 token 花了多少」等、**且语境指向 Agent 用量 / 成本 / Token 时**触发，生成 Agent 用量与成本分析报告（日/周/月/年），覆盖 Token 消耗、任务类型、技能使用与自动化运行；报告默认只读 + 离线渲染（不写文件），`--output` 显式写盘与 `--task-classifier llm` 显式出站均为独立 opt-in；首发支持 WorkBuddy，规划兼容更多 Agent。",
+  "description": "当用户说「生成（Agent）周报 / 月报 / 年报 / 日报」「本周使用报告」「这个月 token 花了多少」等、**且语境指向 Agent 用量 / 成本 / Token 时**触发，生成 Agent 用量与成本分析报告（日/周/月/年），覆盖 Token 消耗、任务类型、技能使用与自动化运行；报告默认只读 + 离线渲染（不写文件），`--output` 显式写盘与 `--task-classifier llm` 显式出站均为独立 opt-in；已支持 WorkBuddy / Claude Code / Codex CLI / 千问办公 / 百度搭子 / generic 共六种数据源，默认 auto 按宿主感知选择。",
   "core_capabilities": [
     "Token 消耗与成本分析报告",
     "任务类型统计",
@@ -158,7 +158,7 @@
     "network": {
       "scope": "可选、仅显式启用、零默认",
       "default": "零网络；报告生成主流程默认离线（显式开启 --task-classifier llm 才出站）",
-      "endpoints": "仅用户自己的端点：--pricing-api / --task-llm-endpoint（无内置默认端点；URL 绝不从 trace/会话内容派生，防 SSRF）",
+      "endpoints": "仅用户自己的端点：--pricing-api / --task-llm-endpoint（无内置默认端点；URL 绝不从 trace/会话内容派生，防 SSRF）；另有 config.json 的 update_url，仅 skillhub upgrade 在用户手动升级时 GET 公开 manifest 取版本号，不上传任何本地数据、不参与报告生成",
       "exfil_path": "唯一出站数据路径 = 启用 --task-classifier llm 时，会话派生文本发往你自己的 OpenAI 兼容端点；须显式开启且默认关闭"
     },
     "env": {
