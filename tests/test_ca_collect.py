@@ -157,7 +157,7 @@ def test_dumate_dispatch(mod, monkeypatch):
     monkeypatch.setattr(dm, "collect_dumate", lambda s, e: ([], db))
     seen = {}
 
-    def fake_task_types(sessions, classifier=None):
+    def fake_task_types(sessions, classifier=None, **kwargs):
         seen["called"] = True
         return {"s1": "问答"}
 
@@ -233,7 +233,9 @@ def test_workbuddy_three_steps(mod, monkeypatch):
     monkeypatch.setattr(mod.sqlite3, "connect", fake_connect)
     monkeypatch.setattr(mod, "collect_skill_usage", lambda s, e: {"skills": {}, "active_days": []})
     monkeypatch.setattr(mod, "collect_session_outputs", lambda s, e: ([], {}))
-    monkeypatch.setattr(mod, "collect_task_types", lambda sessions, classifier=None: {})
+    monkeypatch.setattr(
+        mod, "collect_task_types", lambda sessions, classifier=None, **kwargs: {}
+    )
 
     b = mod.collect_workbuddy_bundle("2026-11-01", "2026-11-30", None)
 
@@ -264,7 +266,7 @@ def test_adapter_with_classifier(mod, monkeypatch):
     db = _fake_db([{"id": "s1", "model": "m1", "task_type": "编码"}])
     seen = {}
 
-    def fake_collect(sessions, classifier=None):
+    def fake_collect(sessions, classifier=None, **kwargs):
         seen["classifier"] = classifier
         seen["sessions"] = sessions
         return {"s1": "分析"}
@@ -307,7 +309,9 @@ def test_supplementary_query_failure_degrades(mod, monkeypatch, capsys):
     )
     monkeypatch.setattr(mod, "collect_skill_usage", lambda s, e: {})
     monkeypatch.setattr(mod, "collect_session_outputs", lambda s, e: ([], {}))
-    monkeypatch.setattr(mod, "collect_task_types", lambda sessions, classifier=None: {})
+    monkeypatch.setattr(
+        mod, "collect_task_types", lambda sessions, classifier=None, **kwargs: {}
+    )
 
     b = mod.collect_workbuddy_bundle("2026-11-01", "2026-11-30", None)
     assert len(calls) == 2
@@ -332,7 +336,7 @@ def test_adapter_error_propagates(mod, monkeypatch):
 @allure.feature("采集层")
 @allure.title("E2 分类器抛异常：不吞错，原样向上传播")
 def test_classifier_error_propagates(mod, monkeypatch):
-    def boom(sessions, classifier=None):
+    def boom(sessions, classifier=None, **kwargs):
         raise ValueError("classifier down")
 
     monkeypatch.setattr(_adapter("claude_code"), "collect_claude_code",
