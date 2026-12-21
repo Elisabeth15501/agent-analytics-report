@@ -150,7 +150,7 @@ def collect_task_types(sessions, classifier=None, source=None,
     透明度：启发式模式下把置信度写入 s["_task_confidence"]（0~1，
     「最高分 − 次高分」占最高分的比例；0 = 平票不确定，1 = 一边倒）。
     """
-    read_transcript = source in (None, "workbuddy")
+    read_transcript = source == "workbuddy"
     task_map = {}
     for s in sessions:
         if s.get("is_background_automation"):

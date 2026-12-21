@@ -618,6 +618,9 @@ def _derive_trace_status(usage):
         return "interrupted"
     if stop in _STOP_TRUNCATED_STATES:
         return "truncated"
+    if not stop:
+        # 缺失结果证据：usage 存在但 stop_reason 为空 → 不乐观判 success
+        return "unknown"
     return "success"
 
 

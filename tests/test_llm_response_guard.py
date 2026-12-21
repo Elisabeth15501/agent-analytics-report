@@ -36,7 +36,7 @@ class _FakeResponse:
     def __exit__(self, *_args):
         return False
 
-    def read(self):
+    def read(self, n=None):
         return self._body
 
 

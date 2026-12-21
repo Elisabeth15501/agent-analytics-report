@@ -199,7 +199,7 @@ def _usage(stop_reason):
 
 
 @allure.feature("P1 口径与状态")
-@allure.title("_derive_trace_status：无日志 unknown / 失败 error / 中断 / 截断 / 正常")
+@allure.title("_derive_trace_status：无日志 unknown / 失败 error / 中断 / 截断 / 正常 / 空 stop_reason unknown")
 def test_derive_trace_status():
     assert Q._derive_trace_status({}) == "unknown"
     assert Q._derive_trace_status(_usage("tool_use")) == "success"
@@ -209,6 +209,9 @@ def test_derive_trace_status():
     assert Q._derive_trace_status(_usage("cancelled")) == "interrupted"
     assert Q._derive_trace_status(_usage("timeout")) == "interrupted"
     assert Q._derive_trace_status(_usage("max_tokens")) == "truncated"
+    # P2-2：usage 存在但 stop_reason 为空 → unknown（缺失结果证据，不乐观判 success）
+    assert Q._derive_trace_status(_usage("")) == "unknown"
+    assert Q._derive_trace_status(_usage(None)) == "unknown"
 
 
 @allure.feature("P1 口径与状态")

@@ -128,3 +128,11 @@ scripts/pricing.json.bak-*
 # 它携带 v1.9.4 旧告警原文 → skillspector 逐行重扫又生成 4 个 HIGH 锚点，
 # 把整版判定打到 DO_NOT_INSTALL。通配排除所有 verify_*.json，杜绝复发。
 verify_*.json
+
+# ---- P2-6：本地开发/审计资产（不进 Git、不进发布包）----
+.security/
+tools/audit-sandbox/
+
+# P1-3：完整版本史不进 Git（git 仓库内保留精简版，完整史留在本地 _full 文件）
+docs/CHANGELOG_full.md
+docs/releases_full.md

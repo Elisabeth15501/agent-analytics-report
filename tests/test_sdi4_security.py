@@ -42,7 +42,7 @@ class _FakeResp:
     def __exit__(self, *a):
         return False
 
-    def read(self):
+    def read(self, n=None):
         return self._payload
 
 

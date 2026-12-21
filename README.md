@@ -12,8 +12,8 @@
 | 数据源 | `--source` | 状态 | 读取位置 |
 |---|---|---|---|
 | WorkBuddy | `workbuddy`（`auto` 命中 WorkBuddy 时） | ✅ | `~/.workbuddy/`（traces + `workbuddy.db` + `usage-log.json` + 会话目录） |
-| Claude Code | `claude-code` | ✅ | `~/.claude/projects/**/*.jsonl` |
-| OpenAI Codex CLI | `codex` | ✅ | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl` |
+| Claude Code | `claude-code` | ✅ | `~/.claude/projects/<工程目录>/*.jsonl`（仅一层，不递归） |
+| OpenAI Codex CLI | `codex` | ✅ | `~/.codex/sessions/YYYY/MM/DD/rollout-*.jsonl`（固定日期层级） |
 | 千问办公 QwenWork | `qwenwork` | ✅（⚠️ token 为本地估算，**不可对账**） | `~/.qwenworkcn/projects/**/*.jsonl` + `logs/runs/` + `agents.db` |
 | 百度搭子 DuMate | `dumate` | ✅ 专用 reader（仅本地会话，零金额） | `qianfan_desk_xdg/<hash>/data/opencode/opencode.db`（OpenCode schema + SQLite），`DUMATE_DB_PATH` 覆盖 |
 | 通用入口 | `generic` | ✅（零金额、tokens-only，auto 兜底） | 显式根目录（JSONL / SQLite 多 schema profile），`GENERIC_HOME` 等环境变量指定 |

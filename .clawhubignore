@@ -80,3 +80,7 @@ docs/OPTIMIZATION_PLAN.md
 # verify_194.json 曾在 v1.9.5 被文件系统遍历误带进包，携带旧告警原文 → skillspector
 # 逐行重扫又生成 4 个 HIGH 锚点，把整版打到 DO_NOT_INSTALL。通配排除 verify_*.json。
 verify_*.json
+
+# ---- P1-3：完整版本史不进发布包（精简版各 ≤8KB，避免 static_parse_limit 超限）----
+docs/CHANGELOG_full.md
+docs/releases_full.md

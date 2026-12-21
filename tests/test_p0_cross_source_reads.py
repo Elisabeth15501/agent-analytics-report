@@ -141,8 +141,8 @@ def test_workbuddy_source_passes_window_to_readers(monkeypatch):
 
 
 @allure.feature("P0 跨源读取收敛")
-@allure.title("缺省 source=None 保持旧行为：仍读 transcript")
-def test_default_source_keeps_legacy_read(monkeypatch):
+@allure.title("P2-1：缺省 source=None 不读 transcript（fail-closed）")
+def test_default_source_fail_closed(monkeypatch):
     called = []
 
     def fake_content(session_id, cwd, **kwargs):
@@ -156,7 +156,9 @@ def test_default_source_keeps_legacy_read(monkeypatch):
     monkeypatch.setattr(ca_sessions, "get_session_content", fake_content)
     monkeypatch.setattr(ca_sessions, "get_session_artifact_fingerprint", fake_artifacts)
     ca_sessions.collect_task_types([{"id": "s1", "cwd": CWD, "title": "写代码"}])
-    assert set(called) == {"content", "artifacts"}
+    # P2-1：默认 source=None 不再读 transcript（fail-closed），只有显式 source="workbuddy" 才读
+    assert "content" not in called, "source=None 不应读 transcript"
+    assert "artifacts" not in called, "source=None 不应读 transcript 指纹"
 
 
 @allure.feature("P0 跨源读取收敛")
