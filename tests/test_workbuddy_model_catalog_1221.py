@@ -74,3 +74,37 @@ class TestMiniMaxM4HighspeedPlatformRules:
         assert is_workbuddy_timed_free("minimax-m4-highspeed", "2026-12-21", channel="gateway") is False
         assert is_workbuddy_delisted("minimax-m4-highspeed", channel="gateway") is False
         assert workbuddy_glm52_multiplier("minimax-m4-highspeed", channel="gateway") == 1.0
+
+
+@allure.feature("WorkBuddy 模型清单（2026-12）")
+@allure.story("Qwen4-Max WorkBuddy 官方接口（2026-12-19 接入）")
+class TestQwen4MaxWorkbuddy:
+
+    @allure.title("官方刊例价 10/30/0.5（百炼华北2北京）")
+    def test_price(self):
+        assert price_of("qwen4-max", channel="gateway") == (10.0, 30.0)
+        assert _PRICING["models"]["qwen4-max"]["cache_hit_input"] == 0.5
+
+    @allure.title("来源记录在 _sources（WorkBuddy 0.53x 订阅优先）")
+    def test_source(self):
+        src = _PRICING["_sources"]
+        assert "qwen4max_workbuddy_1219" in src
+        text = src["qwen4max_workbuddy_1219"]
+        assert "qwen4-max" in text.lower() or "Qwen4-Max" in text
+        assert "0.53" in text
+
+    @allure.title("平台积分倍率不写进 models，仅 low_confidence 标注")
+    def test_platform_label_boundary(self):
+        cfg = _PRICING["models"]["qwen4-max"]
+        platform_only_keys = {"credits_multiplier", "subscription_only", "timed_free_until", "platform_badge"}
+        assert not (set(cfg) & platform_only_keys)
+        assert "qwen4-max" in _PRICING["low_confidence"]
+        assert _PRICING["low_confidence_bias"]["qwen4-max"] == "mixed"
+
+    @allure.title("ca_core.MODEL_PRICING 兜底种子同步含 cache_hit_input")
+    def test_ca_core_seed(self):
+        from ca_core import MODEL_PRICING
+        entry = MODEL_PRICING["qwen4-max"]
+        assert entry["input"] == 10.0
+        assert entry["output"] == 30.0
+        assert entry.get("cache_hit_input") == 0.5

@@ -117,7 +117,7 @@ MODEL_PRICING = {
     # —— 阿里通义千问（官方 RMB，直连 API 刊例价；千问办公 2026-11-16 起 10 款模型可用）——
     # ⚠️ 这些是各模型直连 API 的 ¥ 刊例价；千问办公平台内按积分倍率计费（0.1x~2.4x），
     #    两套口径正交。用于「按同款模型直连单价估算的 token 价值」，非订阅真实支出。
-    "qwen4-max": {"input": 10.0, "output": 30.0},   # Qwen4-Max（2026-11-11 预览/11-16 千问办公首发）：百炼 ¥10/¥30
+    "qwen4-max": {"input": 10.0, "output": 30.0, "cache_hit_input": 0.5},  # Qwen4-Max（2026-11-11 预览/11-16 千问办公首发；2026-12-19 起 WorkBuddy 官方接口 0.53x 订阅优先）：百炼 ¥10/¥30/缓存0.5
     "qwen3.8-max": {"input": 12.0, "output": 36.0, "cache_hit_input": 1.5},  # Qwen3.8-Max（qwen3.8-max-0902）：百炼 ¥12/¥36/缓存1.5
     "qwen3.8-max-preview": {"input": 12.0, "output": 36.0, "cache_hit_input": 1.5},  # Qwen3.8-Max 档真实 trace id（千问办公实测）：同 qwen3.8-max 同价，两条并存兜底
     "qwen3.8-flash": {"input": 0.8, "output": 2.7, "cache_hit_input": 0.1},  # Qwen3.8-Flash（2026-08-26 发布）：百炼现行 ¥0.8/¥2.7/缓存0.1
