@@ -129,7 +129,8 @@ def build_parser():
         "--task-llm-api-key",
         type=str,
         default=None,
-        help="LLM 端点的 API Key（本地端点可省略）",
+        help="LLM 端点的 API Key（本地端点可省略）。"
+             "也可通过环境变量 AAR_TASK_LLM_API_KEY 传入（避免进进程列表/命令历史）。",
     )
     parser.add_argument(
         "--task-classifier-llm-ack",
@@ -284,7 +285,7 @@ def build_task_classifier_with_consent(args, _stderr=None):
         return build_llm_classifier(
             endpoint,
             args.task_llm_model,
-            api_key=args.task_llm_api_key,
+            api_key=args.task_llm_api_key or os.environ.get("AAR_TASK_LLM_API_KEY"),
         )
     except (ValueError, ImportError) as e:
         print(f"[WARN] LLM 分类器不可用（{e}），回退加权启发式", file=stderr)
