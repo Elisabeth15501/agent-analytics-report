@@ -178,5 +178,5 @@
       "guarantee": "仅用于指向数据源根目录，不读取任何密钥/凭证"
     }
   },
-  "license": "MIT"
+  "license": "LicenseRef-MITNC-1.0"
 }

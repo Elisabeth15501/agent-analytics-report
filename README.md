@@ -243,4 +243,4 @@ python -m venv .venv && .venv/Scripts/python.exe -m pip install -r requirements-
 
 ## License
 
-MIT © Elisabeth15501 2026
+[MIT + NO CLAUDE (MITNC-1.0)](LICENSE.md) © Elisabeth15501 2026
