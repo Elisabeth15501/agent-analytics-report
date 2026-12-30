@@ -60,6 +60,12 @@ from report_charts import (
     _tier_rates_snippet,
 )
 
+
+def _esc(value):
+    """HTML 转义（同文件显式调用 html.escape，覆盖会话标题 / 模型名等外部派生文本）。"""
+    return html.escape(str(value), quote=True)
+
+
 # Markdown 行内代码定界符。用常量拼接而非在 f-string 里直接写反引号：
 # 静态扫描器会把「含反引号的插值表达式」当成 shell 命令替换，导致本文件被判
 # 为「部分检视」。输出字符完全一致（仍以反引号包裹模型名）。
@@ -4126,6 +4132,12 @@ def generate_html_report(data):
     lines.append('    <meta charset="UTF-8">')
     lines.append(
         '    <meta name="viewport" content="width=device-width, initial-scale=1.0">'
+    )
+    lines.append(
+        "    <meta http-equiv=\"Content-Security-Policy\" "
+        "content=\"default-src 'none'; style-src 'unsafe-inline'; "
+        "script-src 'unsafe-inline'; img-src data:; "
+        "connect-src 'none'; form-action 'none'; base-uri 'none'\">"
     )
     lines.append("    <script>")
     lines.append(

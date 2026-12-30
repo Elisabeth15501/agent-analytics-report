@@ -853,9 +853,9 @@ def test_qmodel_latest_inference_default_off(monkeypatch):
 @allure.title("坏行计数写入 meta.parse_failures；strict 模式硬失败")
 def test_parse_failures_counted_and_strict(qw_home):
     lines = [
-        _line(_runtime_config("s1")),
+        _runtime_config("s1"),
         "{ broken json",
-        _line(_user("s1", "2026-02-16T10:00:00+08:00", "你好")),
+        _user("s1", "2026-02-16T10:00:00+08:00", "你好"),
         "{ broken again",
     ]
     _write_session(qw_home, "s1", lines)
@@ -867,8 +867,8 @@ def test_parse_failures_counted_and_strict(qw_home):
     # 零漂移：干净转录不得出现该键
     clean = qw_home / "projects" / "C--work-p1" / "s1.jsonl"
     clean.write_text("\n".join([
-        _line(_runtime_config("s1")),
-        _line(_user("s1", "2026-02-16T10:00:00+08:00", "你好")),
+        _runtime_config("s1"),
+        _user("s1", "2026-02-16T10:00:00+08:00", "你好"),
     ]) + "\n", encoding="utf-8")
     _, clean_db = collect_qwenwork(START, END)
     assert "parse_failures" not in clean_db["_meta"]
@@ -879,9 +879,9 @@ def test_parse_failures_counted_and_strict(qw_home):
 @allure.title("采集 JSON / 三格式报告顶部披露跳过条数；--strict 硬失败")
 def test_parse_failure_banner_e2e(qw_home, tmp_path):
     _write_session(qw_home, "s1", [
-        _line(_runtime_config("s1")),
+        _runtime_config("s1"),
         "{ broken json",
-        _line(_user("s1", "2026-02-16T10:00:00+08:00", "你好")),
+        _user("s1", "2026-02-16T10:00:00+08:00", "你好"),
     ])
     env = dict(os.environ)
     env["QWENWORK_HOME"] = str(qw_home)

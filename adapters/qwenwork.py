@@ -347,33 +347,49 @@ def _to_int(v, default=0):
         return default
 
 
-def _iter_lines(path):
-    """读文本文件的行（编码容错，OSError 时静默返回）。"""
+def _iter_lines(path, stats=None, strict=False):
+    """读文本文件的行（编码容错）。
+
+    读失败不再静默：记录受影响的只读文件名（不含内容）到 stats["read_errors"]；
+    strict=True 时抛 ValueError 硬失败，避免不完整转录被当成完整数据。
+    """
     try:
         with open(path, "r", encoding="utf-8", errors="ignore") as fh:
             for ln in fh:
                 yield ln
-    except (OSError, IOError):
+    except (OSError, IOError) as exc:
+        if stats is not None:
+            stats.setdefault("read_errors", []).append(str(path))
+        if strict:
+            raise ValueError("无法读取转录文件 %s: %s" % (path, exc))
         return
 
 
 def _read_jsonl_lines(path, stats=None, strict=False):
-    """逐行读取 JSONL；坏行计入 stats["parse_failures"]。
+    """逐行读取 JSONL；坏行 / 非对象记录计入 stats["parse_failures"]。
 
-    默认跳过坏行（保持原容错语义），strict=True 时改为抛 ValueError 硬失败。
+    默认跳过坏行（保持原容错语义）并在 meta 中显式披露；
+    strict=True 时改为抛 ValueError 硬失败。
     """
-    for lineno, ln in enumerate(_iter_lines(path), 1):
+    for lineno, ln in enumerate(_iter_lines(path, stats, strict), 1):
         ln = ln.strip()
         if not ln:
             continue
         try:
-            yield json.loads(ln)
+            obj = json.loads(ln)
         except (json.JSONDecodeError, TypeError, ValueError):
             if stats is not None:
                 stats["parse_failures"] = stats.get("parse_failures", 0) + 1
             if strict:
                 raise ValueError("%s:%d 无法解析的 JSONL 行" % (path, lineno))
             continue
+        if not isinstance(obj, dict):
+            if stats is not None:
+                stats["parse_failures"] = stats.get("parse_failures", 0) + 1
+            if strict:
+                raise ValueError("%s:%d 非对象 JSONL 行" % (path, lineno))
+            continue
+        yield obj
 
 
 def _block_text(blk):
@@ -449,7 +465,7 @@ def _manifest_session_ids(manifest_path):
     return ids
 
 
-def _parse_run_log(log_path):
+def _parse_run_log(log_path, stats=None, strict=False):
     """解析单个 qodercli.log → {request_id: 用量摘要}。
 
     摘要：session_id / model / started_ts / completed_ts / duration_ms /
@@ -457,7 +473,7 @@ def _parse_run_log(log_path):
     """
     out = {}
     started = {}  # request_id -> (起始毫秒, session_id)
-    for ln in _iter_lines(log_path):
+    for ln in _iter_lines(log_path, stats, strict):
         if "model.request.started" not in ln and "model.response.completed" not in ln:
             continue
         ts_m = _LOG_TS_RE.match(ln)
@@ -502,7 +518,7 @@ def _parse_run_log(log_path):
     return out
 
 
-def load_run_usage(home, session_ids=None):
+def load_run_usage(home, session_ids=None, stats=None, strict=False):
     """扫描 logs/runs/*/，返回 {request_id: 摘要}。
 
     session_ids 为 None 时全量扫描；否则只解析 manifest 命中的 run 日志，
@@ -516,6 +532,10 @@ def load_run_usage(home, session_ids=None):
     try:
         entries = sorted(p for p in runs.iterdir() if p.is_dir())
     except OSError:
+        if stats is not None:
+            stats.setdefault("read_errors", []).append(str(runs))
+        if strict:
+            raise ValueError("无法读取 run 日志目录 %s" % runs)
         return by_request
     for d in entries:
         man = d / "manifest.json"
@@ -525,7 +545,7 @@ def load_run_usage(home, session_ids=None):
         log = d / "qodercli.log"
         if not log.exists():
             continue
-        for rid, rec in _parse_run_log(log).items():
+        for rid, rec in _parse_run_log(log, stats, strict).items():
             if want is not None and rec.get("session_id") and rec["session_id"] not in want:
                 continue
             by_request[rid] = rec
@@ -1159,11 +1179,11 @@ def _assemble(start_date, end_date, home=None, projects_root=None, db_path=None,
     root = Path(projects_root) if projects_root else _projects_root(home)
     db_path = db_path or resolve_qwenwork_db(home)
     db_index = load_db_index(db_path)
-    parse_stats = {"parse_failures": 0}
+    parse_stats = {"parse_failures": 0, "read_errors": []}
     files = list(_iter_session_files(root, start_date, end_date, db_index))
     run_usage = {}
     if use_run_logs and files:
-        run_usage = load_run_usage(home, {f.stem for f in files})
+        run_usage = load_run_usage(home, {f.stem for f in files}, parse_stats, strict)
     traces = []
     sessions = {}
     # 跨文件去重：会话被恢复 / 续写时，同一个 sessionId 的行会散落在多个转录文件里，
@@ -1220,9 +1240,18 @@ def _assemble(start_date, end_date, home=None, projects_root=None, db_path=None,
             "outputs_source": "transcript:present_files ∪ <cwd>/outputs",
         },
     }
-    # 零漂移：无坏行时不写该键；有坏行才向上透传，由 meta → 报告横幅显式披露
+    # 零漂移：无坏行 / 无读失败时不写该键；有问题才向上透传，由 meta → 报告横幅显式披露
     if parse_stats["parse_failures"]:
         extras["meta"]["parse_failures"] = parse_stats["parse_failures"]
+    if parse_stats["read_errors"]:
+        extras["meta"]["read_errors"] = parse_stats["read_errors"]
+        extras["meta"]["read_failures"] = len(parse_stats["read_errors"])
+    if parse_stats["parse_failures"] or parse_stats["read_errors"]:
+        extras["meta"]["incomplete_data_warning"] = (
+            "检测到 %d 条损坏或非对象 JSONL 记录、%d 个不可读转录/日志文件，"
+            "本期统计可能不完整（未泄露任何转录内容）。"
+            % (parse_stats["parse_failures"], len(parse_stats["read_errors"]))
+        )
     return traces, sessions, extras
 
 
