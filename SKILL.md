@@ -1,16 +1,17 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 2.0.7
+version: 2.0.8
 metadata: metadata.json
 requires: ["python3"]
-allowed-tools: ["Read", "Bash", "env", "network"]
+allowed-tools: ["Read", "Write", "Bash", "env", "network"]
 permissions:
-  env: "读取数据源根覆盖等白名单环境变量，不读取密钥"
-  file_read: "本机用户数据目录，只读"
-  file_write: "仅用户指定的 --output 报告路径与显式确认后的本地配置"
-  network: "仅用户自有端点；默认零网络，LLM 分类器与定价端点均需显式启用"
-  shell: "通过 Bash 运行本地 Python 采集/渲染脚本"
+  - file_read
+  - file_write
+  - network
+  - env
+  - shell
+  - "env:AAR_TASK_LLM_API_KEY(opt-in,LLM分类鉴权)"
 displayName: Agent 用量分析报告
 summary: 生成 Agent 用量与成本分析报告（日/周/月/年）：Token 消耗、任务类型、技能与自动化运行一目了然，异常自动预警。支持一句话触发（指 Agent 用量 / 成本 / Token 类报告）：生成（Agent）周报 / 月报 / 年报 / 日报。支持 WorkBuddy / Claude Code / Codex CLI / 千问办公 / 百度搭子（仅本地会话）/ generic 通用入口共六种数据源，--source 切换。
 description: |
@@ -26,7 +27,7 @@ description: |
 
   输出格式：Markdown（默认）/ HTML（可交互图表，浅色/深色自适应）/ JSON。
 
-  **隐私与权限（分阶段）**：① **报告生成流程默认只读 + 默认离线**：默认零网络、不上传任何数据、不递归扫 `~/.workbuddy`；**报告默认只在终端 / stdout 与内存中渲染，默认不写任何文件（除非你显式传 `--output`/`-o <路径>`）**。两个独立 opt-in（非默认行为）：当你显式传 `--output`/`-o <路径>` 时，才把报告写入你指定的本地文件（路径由你控制）；当你显式开启 `--task-classifier llm`（须加 `--task-classifier-llm-ack` 或环境变量确认）时，才会把会话派生文本发往你指定的本地 / 自有 LLM 端点做任务分类。② **自定义模型注入（可选、独立流程）**：仅在你明确发起时（说一句"把我的自定义模型加进报告"），Agent 才会按**当前报告窗口**只读采集一次，仅从输出的模型字段提取 `custom-local:*` 模型名，逐个问你单价；只有你确认单价后，才写入本地 `pricing.local.json`（补自定义模型单价）——**此文件不进发布包、升级不会被覆盖**。③ `scripts/task_rules.json`（调任务分类权重）**是发布资产、会被升级覆盖**，改它前请自行备份。逐条联网行为见正文「隐私与联网行为（完整清单）」。
+  **隐私与权限（分阶段）**：① **报告生成流程默认只读 + 默认离线**：默认零网络、不上传任何数据、不递归扫 `~/.workbuddy`；**报告默认只在终端 / stdout 与内存中渲染，默认不写任何文件（除非你显式传 `--output`/`-o <路径>`）**。两个独立 opt-in（非默认行为）：当你显式传 `--output`/`-o <路径>` 时，才把报告写入你指定的本地文件（路径由你控制）；当你显式开启 `--task-classifier llm`（须加 `--task-classifier-llm-ack` 或环境变量确认）时，才会把会话派生文本发往你指定的本地 / 自有 LLM 端点做任务分类；该 opt-in 路径同时读取环境变量 `AAR_TASK_LLM_API_KEY` 作为你自有端点的鉴权凭据，默认路径不读取任何密钥。② **自定义模型注入（可选、独立流程）**：仅在你明确发起时（说一句"把我的自定义模型加进报告"），Agent 才会按**当前报告窗口**只读采集一次，仅从输出的模型字段提取 `custom-local:*` 模型名，逐个问你单价；只有你确认单价后，才写入本地 `pricing.local.json`（补自定义模型单价）——**此文件不进发布包、升级不会被覆盖**。③ `scripts/task_rules.json`（调任务分类权重）**是发布资产、会被升级覆盖**，改它前请自行备份。逐条联网行为见正文「隐私与联网行为（完整清单）」。
 
   限制说明：数据来自本机，需启用 trace 记录；成本按模型公开单价估算，以实际账单为准；免费/限免期内成本口径参考意义有限，报告会自动标注并引导查看 Token 口径。
 when_to_use: |
@@ -66,7 +67,7 @@ tags:
 | **文件读（只读）** | 本机用户数据目录：`~/.workbuddy/`、`~/.claude/projects/<cwd哈希>/*.jsonl`（仅一级工程目录）、`~/.codex/sessions/`、`~/.qwenworkcn/`、`DUMATE_DB_PATH` 指向的 opencode.db、`GENERIC_HOME` 显式根 | 采集阶段 | 始终；**不递归扫 `~/.workbuddy`**；claude-code/codex **仅枚举一级工程/日期目录**；**越窗会话元数据整体跳过**（见适配器日期窗口过滤） |
 | **文件写** | 仅 `--output` 指定路径（报告）；`scripts/pricing.local.json` / `scripts/task_rules.json`（确认后，位于用户安装的技能目录内） | 写配置须先回显清单 + 用户确认 | 主流程默认零写盘（仅 `--output` 指定路径时写报告） |
 | **网络** | 仅用户自己的端点：`--pricing-api` / `--task-llm-endpoint` | **显式传入**才联网；`--lookup-pricing online` 只拼链接、绝不发请求 | **零网络**；无内置默认端点；URL 绝不从 trace/会话派生（防 服务端请求伪造） |
-| **环境变量** | `CLAUDE_PROJECTS_DIR` / `CLAUDE_CONFIG_DIR` / `CODEX_HOME` / `DUMATE_DB_PATH` / `GENERIC_HOME` / `GENERIC_PROJECTS_DIR` / `OPENCLAW_HOME` / `QWENWORK_HOME` / `QWENWORK_DB` / `AAR_TASK_LLM_ACK` / `APPDATA` / `XDG_CONFIG_HOME` | 仅用于指向数据源根；`APPDATA`/`XDG_CONFIG_HOME` 仅解析 Windows/POSIX 应用数据目录，不读其它内容 | 不读任何密钥 |
+| **环境变量** | `CLAUDE_PROJECTS_DIR` / `CLAUDE_CONFIG_DIR` / `CODEX_HOME` / `DUMATE_DB_PATH` / `GENERIC_HOME` / `GENERIC_PROJECTS_DIR` / `OPENCLAW_HOME` / `QWENWORK_HOME` / `QWENWORK_DB` / `AAR_TASK_LLM_ACK` / `AAR_TASK_LLM_API_KEY` / `APPDATA` / `XDG_CONFIG_HOME` | 数据源根覆盖；`AAR_TASK_LLM_API_KEY` 仅在显式启用并确认 LLM 分类时作为自有端点鉴权凭据 | 默认不读密钥；仅 opt-in LLM 分类读取 `AAR_TASK_LLM_API_KEY` |
 
 - **默认能力（始终成立）**：本机只读采集 + 完全离线；默认不写任何文件（除非你显式传 `--output` 指定路径）、不发任何网络请求、不上传任何数据。
 - **可选网络（仅显式启用）**：仅当用户传入 `--pricing-api <URL>` 或 `--task-llm-endpoint <URL>`（均指向**用户自己的**端点）时才联网；`--lookup-pricing online` 只本地拼接搜索链接、**绝不发请求**。无内置默认端点，URL 绝不从 trace / 会话内容派生（防 服务端请求伪造）。

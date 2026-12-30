@@ -5,6 +5,18 @@
 
 ---
 
+## [2.0.8] — 2026-12-31
+### ClawHub SkillSpector 6 项 findings 闭环（suspicious → clean）
+
+- **权限声明对齐（LP1×2 / TP4 / SDI-3）**：frontmatter `permissions` 改为能力列表
+  （`file_read`/`file_write`/`network`/`env`/`shell`），`allowed-tools` 补 `Write`；
+  显式声明 opt-in LLM 分类读取 `AAR_TASK_LLM_API_KEY`（SKILL.md 描述与权限清单、
+  `_meta.json` 同步），消除「不读密钥」与代码不符的声明差异。
+- **坏数据显式披露（SDI-1）**：`adapters/dumate.py` 统计损坏/非对象消息记录数并写入
+  `_meta.malformed_records` 与 `incomplete_data_warning`，不再静默跳过。
+- **估算口径警示（SDI-1）**：`scripts/analyze_tokens.py` 将「实际消耗」明确为
+  **计费等效估算值**，并在估算源 / 坏数据场景输出醒目警告，禁止当实测账单对账。
+
 ## [2.0.7] — 2026-12-30
 ### 安全与发布门禁修复（ClawHub 安全扫描 review → clean）
 
