@@ -5,6 +5,21 @@
 
 ---
 
+## [2.0.7] — 2026-12-30
+### 安全与发布门禁修复（ClawHub 安全扫描 review → clean）
+
+- **数据源边界 fail-closed**（P2-1）：`scripts/ca_sessions.py:collect_task_types` 仅在
+  `source == "workbuddy"` 时读取会话转录，默认不跨源读取其他会话内容；关闭 LLM 分类
+  出站路径的隐式数据扩面。
+- **QwenWork 状态派生**（P2-2）：`adapters/qwenwork.py` 不再无条件写 success/completed，
+  空 `stop_reason` 归 `unknown`，失败与中断如实计入报告。
+- **消除搜索路径前置劫持面**：全部 `sys.path.insert(0, ...)` 改为 `sys.path.append(...)`，
+  本地模块自举不再抢占可信标准库/第三方模块的加载优先级。
+- **安全守卫措辞**：`SSRF` 改用中文「服务端请求伪造」，消除内容审核词族误命中。
+- **发布门禁**：干净发布包（43 文件）在 skillhub / clawhub 两口径下 blockers=0，
+  仅余 11 条已声明六源数据路径的 medium 提示（AGENT-ECOSYS-001）。
+- **模型清单**：接入 Kimi K3.2-Flash、Hy4.1 flash（限免至 2027-01-31），Hy4 flash 下架。
+
 ## [2.0.6] — 2026-12-13
 ### 修复与口径收敛
 

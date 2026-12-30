@@ -16,7 +16,7 @@ from collections import defaultdict
 
 _HERE = os.path.dirname(os.path.abspath(__file__))
 if _HERE not in sys.path:
-    sys.path.insert(0, _HERE)
+    sys.path.append(_HERE)
 
 from ca_core import (  # 共享常量与纯函数
     ALL_CUSTOM_MODELS,
@@ -135,7 +135,7 @@ def collect_task_types(sessions, classifier=None, source=None,
             get_session_artifact_fingerprint）只对 WorkBuddy 源有意义：其他源的
             session_id 在本机 ~/.workbuddy/projects 下没有对应归档，去查既读不到
             内容、又构成跨数据源读取，故显式跳过，只用适配器给的 _dialogue_text
-            与标题分类。缺省 None 视作 workbuddy（兼容旧调用方）。
+            与标题分类。缺省 None 视作非 workbuddy（fail-closed，不读 transcript）。
     start_date, end_date: 可选 YYYY-MM-DD 报告窗口；WorkBuddy 源读 transcript 时
             只纳入窗口内的行，窗口外创建的长会话不再把窗口外对话带进分类。
 

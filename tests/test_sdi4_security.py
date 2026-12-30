@@ -22,7 +22,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 for _p in (str(SKILL_DIR), str(SCRIPTS_DIR)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 from adapters.codex import _minimize_dialogue  # noqa: E402
 from scripts.report_charts import build_model_cost_chart  # noqa: E402

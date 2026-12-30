@@ -17,8 +17,8 @@ import allure
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS = SKILL_DIR / "scripts"
-sys.path.insert(0, str(SCRIPTS))
-sys.path.insert(0, str(SKILL_DIR))
+sys.path.append(str(SCRIPTS))
+sys.path.append(str(SKILL_DIR))
 
 from adapters import generic as G  # noqa: E402
 

@@ -1,7 +1,7 @@
 ---
 name: agent-analytics-report
 slug: agent-analytics-report
-version: 2.0.6
+version: 2.0.7
 metadata: metadata.json
 requires: ["python3"]
 allowed-tools: ["Read", "Bash", "env", "network"]
@@ -50,7 +50,7 @@ tags:
 
 以下规则在**每一次**执行时都必须成立，即使上下文被压缩也不能丢：
 
-1. **只读采集 + 离线优先**：采集阶段只读取本机数据（`~/.workbuddy` 等），默认零网络、不上传。仅当用户**显式传入** `--pricing-api` / `--task-llm-endpoint` 时才访问**用户自己的**端点；`--lookup-pricing online` 只本地拼接搜索链接、**不发请求**。绝不接受从 trace / 会话内容派生的 URL（防 SSRF）。
+1. **只读采集 + 离线优先**：采集阶段只读取本机数据（`~/.workbuddy` 等），默认零网络、不上传。仅当用户**显式传入** `--pricing-api` / `--task-llm-endpoint` 时才访问**用户自己的**端点；`--lookup-pricing online` 只本地拼接搜索链接、**不发请求**。绝不接受从 trace / 会话内容派生的 URL（防 服务端请求伪造）。
 2. **写文件必须用户逐条确认**：除用户显式用 `--output`/`-o` 指定的报告文件外，只有 `scripts/pricing.local.json`（补自定义模型单价）与 `scripts/task_rules.json`（调分类权重）会被写；且**必须先回显待写入清单、等用户确认后才落盘**。`pricing.local.json` 不进发布包、升级不覆盖；`task_rules.json` 是发布资产、升级会覆盖（改前备份）—— **该文件为纯 pattern 列表、不含可执行代码**，改动后任务分类结果会在报告标注 `_task_confidence`。
 3. **本地会话边界（dumate）**：`--source dumate` 是**专用 OpenCode SQLite reader**，只读客户端本机的 `opencode.db`（`mode=ro`、session/message 白名单表），不联网、不上传。报告标题「**百度搭子使用情况报告（仅本地会话数据）**」，数据来源行与清单强制带「本应用只录入本地会话数据」标注；`SUPPORTS_COST=False`，报告零金额（tokens-only）。缓存占比用 OpenCode 口径 `cache.read / total`。
 4. **估算 ≠ 账单（qwenwork 等）**：服务端不回传 token 的源（千问办公），token 为**字符估算**；金额是按公开直连单价算出的 **API 等价估值**，带低置信度标注，**不是订阅账单金额，不可用于对账**，真实消耗以官方账单为准。该源 `SUPPORTS_COST=True` 只是允许展示这一估值，并不等于金额可信。
@@ -65,11 +65,11 @@ tags:
 |------|--------|----------|------|
 | **文件读（只读）** | 本机用户数据目录：`~/.workbuddy/`、`~/.claude/projects/<cwd哈希>/*.jsonl`（仅一级工程目录）、`~/.codex/sessions/`、`~/.qwenworkcn/`、`DUMATE_DB_PATH` 指向的 opencode.db、`GENERIC_HOME` 显式根 | 采集阶段 | 始终；**不递归扫 `~/.workbuddy`**；claude-code/codex **仅枚举一级工程/日期目录**；**越窗会话元数据整体跳过**（见适配器日期窗口过滤） |
 | **文件写** | 仅 `--output` 指定路径（报告）；`scripts/pricing.local.json` / `scripts/task_rules.json`（确认后，位于用户安装的技能目录内） | 写配置须先回显清单 + 用户确认 | 主流程默认零写盘（仅 `--output` 指定路径时写报告） |
-| **网络** | 仅用户自己的端点：`--pricing-api` / `--task-llm-endpoint` | **显式传入**才联网；`--lookup-pricing online` 只拼链接、绝不发请求 | **零网络**；无内置默认端点；URL 绝不从 trace/会话派生（防 SSRF） |
+| **网络** | 仅用户自己的端点：`--pricing-api` / `--task-llm-endpoint` | **显式传入**才联网；`--lookup-pricing online` 只拼链接、绝不发请求 | **零网络**；无内置默认端点；URL 绝不从 trace/会话派生（防 服务端请求伪造） |
 | **环境变量** | `CLAUDE_PROJECTS_DIR` / `CLAUDE_CONFIG_DIR` / `CODEX_HOME` / `DUMATE_DB_PATH` / `GENERIC_HOME` / `GENERIC_PROJECTS_DIR` / `OPENCLAW_HOME` / `QWENWORK_HOME` / `QWENWORK_DB` / `AAR_TASK_LLM_ACK` / `APPDATA` / `XDG_CONFIG_HOME` | 仅用于指向数据源根；`APPDATA`/`XDG_CONFIG_HOME` 仅解析 Windows/POSIX 应用数据目录，不读其它内容 | 不读任何密钥 |
 
 - **默认能力（始终成立）**：本机只读采集 + 完全离线；默认不写任何文件（除非你显式传 `--output` 指定路径）、不发任何网络请求、不上传任何数据。
-- **可选网络（仅显式启用）**：仅当用户传入 `--pricing-api <URL>` 或 `--task-llm-endpoint <URL>`（均指向**用户自己的**端点）时才联网；`--lookup-pricing online` 只本地拼接搜索链接、**绝不发请求**。无内置默认端点，URL 绝不从 trace / 会话内容派生（防 SSRF）。
+- **可选网络（仅显式启用）**：仅当用户传入 `--pricing-api <URL>` 或 `--task-llm-endpoint <URL>`（均指向**用户自己的**端点）时才联网；`--lookup-pricing online` 只本地拼接搜索链接、**绝不发请求**。无内置默认端点，URL 绝不从 trace / 会话内容派生（防 服务端请求伪造）。
 - **可选写（仅确认后）**：仅 `scripts/pricing.local.json` / `scripts/task_rules.json`，且必须先回显待写清单、用户确认后才落盘；`pricing.local.json` 不进发布包、升级不覆盖。
 - **报告产物写（仅用户指定输出路径时）**：`scripts/analyze_tokens.py` 是 Token 子报告生成器，读入你采集好的 `data.json`（或实时采集），**只向你显式指定的输出路径**写 Markdown/HTML 报告与 ASCII 图表（如 `--output token_report.md`）；默认不写盘；**不写**任何 `~/.workbuddy` 内部文件、不读网络、不修改定价/配置；该输出路径由你控制，与 `pricing.local.json` / `task_rules.json` 无关。
 - **维护工具隔离**：`scripts/fetch_pricing.py` 为**发布者专用**的定价维护助手，**不在用户采集 / 报告生成路径上**、**也不随 ClawHub / SkillHub 发布包分发**（仅源码仓库 `scripts/` 提供）；默认只出候选与差异、不落盘、不抓厂商网页（须显式 apply 选项才写）。

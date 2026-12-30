@@ -17,7 +17,7 @@ import pytest
 _SKILL_ROOT = Path(__file__).resolve().parents[1]
 for _p in (str(_SKILL_ROOT / "scripts"), str(_SKILL_ROOT)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 import ca_core
 from ca_core import price_of

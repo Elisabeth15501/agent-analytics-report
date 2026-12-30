@@ -17,7 +17,7 @@ import allure
 SKILL_DIR = Path(__file__).resolve().parent.parent
 for _p in (str(SKILL_DIR), str(SKILL_DIR / "scripts")):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 import generate_report as g  # noqa: E402
 

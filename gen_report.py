@@ -25,7 +25,7 @@ def main(argv=None):
     # 让 tools/ 下的模块可导入
     tools_dir = os.path.join(HERE, "tools")
     if tools_dir not in sys.path:
-        sys.path.insert(0, tools_dir)
+        sys.path.append(tools_dir)
     from render_allure_html import main as render_main
 
     rc = render_main([

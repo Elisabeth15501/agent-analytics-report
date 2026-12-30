@@ -16,8 +16,8 @@ import allure
 
 SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS = SKILL_DIR / "scripts"
-sys.path.insert(0, str(SCRIPTS))
-sys.path.insert(0, str(SKILL_DIR))
+sys.path.append(str(SCRIPTS))
+sys.path.append(str(SKILL_DIR))
 
 from ca_detect import (  # noqa: E402
     PRIORITY, detect_source, detect_host, HOST_PATH_HINTS, HOST_ENV_HINTS,

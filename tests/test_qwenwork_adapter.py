@@ -32,7 +32,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 for _p in (str(SKILL_DIR), str(SCRIPTS_DIR)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 from adapters.qwenwork import (  # noqa: E402
     QWENWORK_CHANNEL,
@@ -652,7 +652,7 @@ def test_entry_tiers_excluded_from_unconfigured():
         assert not is_entry_tier(mid), f"{mid} 不应被误判为档位入口"
 
     # ③ 端到端：档位入口 + 真未配置模型 → 清单只留后者
-    sys.path.insert(0, str(SCRIPTS_DIR))
+    sys.path.append(str(SCRIPTS_DIR))
     import ca_aggregate as A
     import ca_billing as B
 
@@ -732,7 +732,7 @@ def test_legacy_tier_ids_rendered_and_excluded():
     六个档位入口在 §3.3 必须 0 命中；§3.1/§3.2 各自成行、调用次数非 0、
     单价/金额列显示「—（档位入口，底层模型未公开）」。真未配置模型仍保留。
     """
-    sys.path.insert(0, str(SCRIPTS_DIR))
+    sys.path.append(str(SCRIPTS_DIR))
     import ca_aggregate as A
     import ca_billing as B
     import generate_report as G

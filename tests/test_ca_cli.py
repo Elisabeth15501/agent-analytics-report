@@ -29,7 +29,7 @@ def _ensure_path():
     injected = []
     for p in (str(REPO), str(SCRIPTS)):
         if p not in sys.path:
-            sys.path.insert(0, p)
+            sys.path.append(p)
             injected.append(p)
     return injected
 

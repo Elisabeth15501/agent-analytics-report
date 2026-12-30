@@ -22,7 +22,7 @@ from pathlib import Path
 
 # 与同目录 ca_* 模块共享导入路径：实时采集分支调用主采集链，
 # 不再单独持有 WorkBuddy 采集器引用。
-sys.path.insert(0, str(Path(__file__).resolve().parent))
+sys.path.append(str(Path(__file__).resolve().parent))
 
 TZ = timezone(timedelta(hours=8))
 

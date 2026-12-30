@@ -15,7 +15,7 @@ import allure
 _SKILL_ROOT = Path(__file__).resolve().parents[1]
 for _p in (str(_SKILL_ROOT / "scripts"), str(_SKILL_ROOT)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 from ca_core import merge_display_key, price_of  # noqa: E402
 from adapters.workbuddy import (  # noqa: E402

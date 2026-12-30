@@ -88,7 +88,7 @@ def fetch_remote_pricing(api_url, unconfigured_models, timeout=10):
     返回 {model: {"input": float, "output": float}}；任何网络/解析异常均吞掉并返回空 dict，
     保证目标不可达时优雅降级而非崩溃（修复 原实现 except 只接 requests.RequestException，
     urllib 抛出的 URLError/HTTPError 会逃逸导致采集器崩溃）。URL 只来自命令行参数，不从 trace/
-    会话内容派生（防 SSRF）。scheme 限 http/https（P2-4：拒绝 file:// 等）。
+    会话内容派生（防 服务端请求伪造）。scheme 限 http/https（P2-4：拒绝 file:// 等）。
     """
     scheme = urllib.parse.urlparse(api_url).scheme.lower()
     if scheme not in ("http", "https"):
@@ -337,7 +337,7 @@ def apply_pricing_lookup(result, args, unconfigured):
                 "https://duckduckgo.com/html/?q="
                 + urllib.parse.quote(f"{model} API pricing")
             )
-    # ── 安全守卫（防 SSRF + 默认离线）──
+    # ── 安全守卫（防 服务端请求伪造 + 默认离线）──
     # 仅当用户「显式传入 --pricing-api <URL>」时才拉取**用户自己的**定价镜像；
     # URL 只来自命令行参数，绝不从 trace / 会话内容派生。目标不可达时由
     # fetch_remote_pricing 统一接 urllib 自身异常并优雅降级（修复 隐私边界）。

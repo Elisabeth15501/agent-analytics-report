@@ -10,7 +10,7 @@ import sys
 import pytest
 
 # 让测试能 import scripts/generate_report.py
-sys.path.insert(0, os.path.join(os.path.dirname(__file__), "..", "scripts"))
+sys.path.append(os.path.join(os.path.dirname(__file__), "..", "scripts"))
 
 import generate_report as g  # noqa: E402
 

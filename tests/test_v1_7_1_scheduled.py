@@ -21,7 +21,7 @@ pytestmark = [pytest.mark.unit, pytest.mark.whitebox, pytest.mark.regression]
 
 SCRIPTS_DIR = Path(__file__).resolve().parent.parent / "scripts"
 if str(SCRIPTS_DIR) not in sys.path:
-    sys.path.insert(0, str(SCRIPTS_DIR))
+    sys.path.append(str(SCRIPTS_DIR))
 
 import ca_core as c  # noqa: E402
 

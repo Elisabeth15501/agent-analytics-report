@@ -20,7 +20,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 for _p in (str(SKILL_DIR), str(SCRIPTS_DIR)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 import collect_usage_data as cud  # noqa: E402
 import task_classifier_llm as tcl  # noqa: E402

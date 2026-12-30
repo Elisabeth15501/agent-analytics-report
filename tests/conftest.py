@@ -56,7 +56,7 @@ def _load_report_module():
     """
     injected = str(SCRIPTS) not in sys.path
     if injected:
-        sys.path.insert(0, str(SCRIPTS))
+        sys.path.append(str(SCRIPTS))
     try:
         return _load_module_from_path("gr_unit", SCRIPTS / "generate_report.py")
     finally:

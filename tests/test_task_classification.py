@@ -25,7 +25,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 for _p in (str(SKILL_DIR), str(SCRIPTS_DIR)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 from ca_core import load_task_rules, score_task_types  # noqa: E402
 from ca_sessions import classify_task, collect_task_types  # noqa: E402

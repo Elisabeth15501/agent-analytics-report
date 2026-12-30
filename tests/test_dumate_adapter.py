@@ -36,7 +36,7 @@ SKILL_DIR = Path(__file__).resolve().parent.parent
 SCRIPTS_DIR = SKILL_DIR / "scripts"
 for _p in (str(SKILL_DIR), str(SCRIPTS_DIR)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 import adapters.dumate as dm  # noqa: E402
 
@@ -426,7 +426,7 @@ def test_cache_rate_denominator_is_total(monkeypatch, tmp_path):
 @allure.story("缓存口径")
 @allure.title("非 dumate 源仍用 cache/input 口径（helper 零漂移）")
 def test_cache_rate_helper_other_sources_unchanged():
-    sys.path.insert(0, str(SCRIPTS_DIR))
+    sys.path.append(str(SCRIPTS_DIR))
     import generate_report as gr
     # workbuddy 等：分母=input
     assert gr._cache_rate_of(100, 1000, 1200, "workbuddy") == 10.0

@@ -22,7 +22,7 @@ REPO = Path(__file__).resolve().parent.parent
 SCRIPTS = REPO / "scripts"
 for _p in (str(REPO), str(SCRIPTS)):
     if _p not in sys.path:
-        sys.path.insert(0, _p)
+        sys.path.append(_p)
 
 import adapters.generic as G  # noqa: E402
 import adapters.qwenwork as Q  # noqa: E402
