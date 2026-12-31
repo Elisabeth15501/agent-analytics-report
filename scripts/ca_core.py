@@ -35,6 +35,8 @@ TIMED_FREE = {
     "hy3": "2026-11-15",
     "hy4flash-free": "2026-12-31",  # 官方免费额度延续至 12-31 23:59；付费调用仍切独立 key hy4flash,
     "hy41flash-free": "2027-01-31",  # Hy4.1 flash 每日免费额度限免至 2027-01-31（截止日含当天）；付费调用切独立 key hy41flash
+    "deepseek-v4.1-flash-free": "2027-01-14",  # DeepSeek-V4.1-Flash 新年限免至 2027-01-14（截止日含当天）；trace key 待实测确认
+    "glm-5.3-flash-free": "2027-01-14",  # GLM-5.3-Flash 新年限免至 2027-01-14（截止日含当天）；trace key 待实测确认
 }
 
 LOW_CONFIDENCE = {
@@ -111,7 +113,8 @@ MODEL_PRICING = {
     # —— 智谱 GLM 系列（bigmodel.cn 国内官方 RMB，非 Z.ai 美元折算）——
     "glm-5.2": {"input": 8.0, "output": 28.0},      # 智谱官方 1M 上下文：输入8 / 输出28
     "glm-5.1": {"input": 8.0, "output": 28.0},      # 智谱官方：输入8 / 输出28
-    "glm-5.3-flash": {"input": 0.8, "output": 2.8}, # 智谱 GLM-5.3-Flash（320B-A18B 开源，2026-08-26 发布）：输入0.8 / 输出2.8（缓存命中0.23），约为 GLM-5.3 的 1/10
+    "glm-5.3-flash": {"input": 0.8, "output": 2.8, "cache_hit_input": 0.23}, # 智谱 GLM-5.3-Flash（320B-A18B 开源，2026-08-26 发布）：输入0.8 / 输出2.8 / 缓存命中0.23，约为 GLM-5.3 的 1/10
+    "glm-5.3-flash-free": {"input": 0.8, "output": 2.8, "cache_hit_input": 0.23},  # GLM-5.3-Flash 免费期 trace key（2026-12-31 新年限免至 2027-01-14）：刊例价同 0.8/2.8/0.23；trace key 待实测确认
     "glm-5v-turbo": {"input": 5.0, "output": 22.0}, # 智谱官方多模态：输入5 / 输出22
     # —— MiniMax（官方 RMB）——
     "minimax-m3": {"input": 2.1, "output": 8.4},    # MiniMax 官方分档价：≤512K 输入2.1/输出8.4/缓存命中0.42（=$0.30/$1.20×7），>512K 4.2/16.8（2026-10-20 修正，原 ¥1/¥4 误记）
@@ -135,6 +138,8 @@ MODEL_PRICING = {
     # —— DeepSeek（官方 RMB 永久价）——
     "deepseek-v4-flash": {"input": 1.0, "output": 2.0}, # 官方：输入1 / 输出2
     "deepseek-v4-pro": {"input": 3.0, "output": 6.0},  # 官方永久价：输入3 / 输出6
+    "deepseek-v4.1-flash": {"input": 1.0, "output": 4.0, "cache_hit_input": 0.02},  # DeepSeek-V4.1-Flash（2026-09-10 上线，峰谷双档取空闲档，高峰价走 scheduled_pricing）：输入1 / 输出4 / 缓存命中0.02
+    "deepseek-v4.1-flash-free": {"input": 1.0, "output": 4.0, "cache_hit_input": 0.02},  # DeepSeek-V4.1-Flash 免费期 trace key（2026-12-31 新年限免至 2027-01-14）：刊例价同空闲档；trace key 待实测确认
     # —— Anthropic Claude（Claude Code 数据源；美元刊例价按 ~7.2 折算 CNY 的估算值，详见 pricing.json 注释）——
     "claude-opus-4": {"input": 108.0, "output": 540.0},   # Opus 4/4.5：$15/$75 per MTok 折算
     "claude-opus-4-5-20251101": {"input": 108.0, "output": 540.0},
